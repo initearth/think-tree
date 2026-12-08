@@ -1,2 +1,5 @@
 /.trae-html-share-packages/
 /.screenshots/
+/node_modules/
+/docs/.vitepress/dist/
+/docs/.vitepress/cache/

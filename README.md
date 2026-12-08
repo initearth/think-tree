@@ -7,6 +7,7 @@
 ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、树形数组等。
 
 - 文档站：<https://initearth.github.io/think-tree/>
+- 指南：[介绍与安装](https://initearth.github.io/think-tree/guide/) · [配置](https://initearth.github.io/think-tree/guide/config.html) · [API 参考](https://initearth.github.io/think-tree/guide/api.html) · [常用示例](https://initearth.github.io/think-tree/guide/examples.html)
 - 仓库地址：<https://github.com/initearth/think-tree>
 
 ## 特性
@@ -209,7 +210,7 @@ echo $tree->getTree(0);
 
 > `is_last` 需要在新增、删除、移动子级时由业务层同步维护；若无法保证一致性，建议留空 `leaf_field`，使用结构自动判断。
 
-完整的增删改查（维护 `is_last`）示例见 [docs/examples.html](docs/examples.html#leaf-field-crud)。
+完整的增删改查（维护 `is_last`）示例见 [常用示例 - 完整增删改查](https://initearth.github.io/think-tree/guide/examples.html#leaf-field-crud)。
 
 ### 查询父级与子级
 
@@ -238,7 +239,28 @@ $childrenIds = $tree->getChildrenIds(1, true);
 | `@spacer` | 树形缩进符号（`getTree` / `getTreeSpecial`） |
 | `@childlist` | 子级列表 HTML（`getTreeUl` / `getTreeMenu`） |
 
-完整参数与返回值说明请查看 [API 文档](https://initearth.github.io/think-tree/api.html)。
+完整参数与返回值说明请查看 [API 参考](https://initearth.github.io/think-tree/guide/api.html)。
+
+### 后台菜单
+
+```php
+echo $tree->getTreeMenu(0, '<li class="@class">
+    <a href="@url">@name @caret</a>
+    @childlist
+</li>');
+```
+
+`@url` 会由 ThinkPHP 的 `url()` 助手函数解析，含子级时输出 `javascript:;`。更多占位符见 [API 参考](https://initearth.github.io/think-tree/guide/api.html#gettreemenu)。
+
+## 文档
+
+文档源码位于 `docs/`，基于 [VitePress](https://vitepress.dev/) 构建（需要 Node.js >= 18）：
+
+```bash
+npm install
+npm run docs:dev    # 本地预览
+npm run docs:build  # 构建静态站点
+```
 
 ## License
 
