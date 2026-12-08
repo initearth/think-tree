@@ -20,9 +20,11 @@ features:
   - title: 无限级分类
     details: 基于 id / pid 字段构建任意层级的树型结构，不依赖数据库扩展。
   - title: 多种输出
-    details: 支持树形下拉框、UL 列表、后台菜单、layui 导航/菜单/树/树表/下拉/时间线及树形数组。
+    details: 支持树形下拉框、UL 列表、后台菜单、layui nav/menu/timeline 循环结构及 tree/treeTable/dropdown 数据。
+  - title: 当前栏目高亮
+    details: 自动读取当前请求 URL 中 id 的数值，输出选中与展开状态。
   - title: 灵活配置
-    details: 主键、父级、名称字段，以及空格占位符和修饰符号均可配置。
+    details: 配置按 default 与 layui 各模块拆分，主键、名称字段、模板和子级字段均可调整。
   - title: 便捷查询
     details: 快速获取直属子级、全部子孙节点、父级路径及其 ID 集合。
   - title: 叶子节点控制

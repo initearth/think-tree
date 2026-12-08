@@ -19,12 +19,12 @@
 | `getTree()` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl()` | 生成树形 UL HTML | `string` |
 | `getTreeMenu()` | 生成后台菜单 HTML | `string` |
-| `getLayuiNav()` | 生成 layui 导航菜单 HTML | `string` |
-| `getLayuiMenu()` | 生成 layui 基础菜单 HTML | `string` |
+| `getLayuiNav()` | 生成 layui 导航菜单循环项 HTML | `string` |
+| `getLayuiMenu()` | 生成 layui 基础菜单循环项 HTML | `string` |
 | `getLayuiTree()` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable()` | 生成 layui 树表组件数据 | `array` |
 | `getLayuiDropdown()` | 生成 layui 下拉菜单数据 | `array` |
-| `getLayuiTimeline()` | 生成 layui 时间线 HTML | `string` |
+| `getLayuiTimeline()` | 生成 layui 时间线循环项 HTML | `string` |
 | `getTreeSpecial()` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray()` | 生成树形数组 | `array` |
 | `getTreeList()` | 树形数组转二维数组 | `array` |
@@ -45,7 +45,7 @@ echo $tree->getLayuiMenu(0);
 ### instance
 
 ```php
-public static function instance(array $options = []): Tree
+public static function instance($options = []): Tree
 ```
 
 获取类的单例实例。首次调用时传入的 `$options` 会用于构造实例，后续调用直接返回已有实例。
@@ -77,6 +77,18 @@ public function init(
 | `$onlyleaf` | bool\|null | 是否只允许选择最终栏目，默认为配置值。 |
 | `$nbsp` | string\|null | 空格占位符，默认为配置值。 |
 | `$icon` | array\|null | 树型结构修饰符号，默认为配置值。 |
+
+### getLayuiConfig
+
+```php
+public function getLayuiConfig($module, $key = null, $default = null)
+```
+
+读取 layui 模块配置。`$module` 支持 `nav`、`menu`、`tree`、`tree_table`、`dropdown`、`timeline`；`$key` 为空时返回整个模块配置。
+
+```php
+$itemtpl = $tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
+```
 
 ## 查询方法
 
@@ -127,6 +139,14 @@ public function getParentsIds($myid, bool $withself = false): array
 ```
 
 返回 `getParents()` 结果中所有节点的 `id` 集合。
+
+### getCurrentId
+
+```php
+public function getCurrentId()
+```
+
+从当前请求 URL 的路由或查询参数中读取 `id`（字段名取自 `idname` 配置）。仅当值为数值时返回整数，否则返回 `null`。所有渲染方法会自动将该 ID 合并到选中集合，实现当前栏目高亮。
 
 ## 渲染方法
 

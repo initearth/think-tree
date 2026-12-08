@@ -4,7 +4,7 @@
 [![PHP Version](https://img.shields.io/packagist/php-v/initearth/think-tree.svg)](https://packagist.org/packages/initearth/think-tree)
 [![License](https://img.shields.io/packagist/l/initearth/think-tree.svg)](https://packagist.org/packages/initearth/think-tree)
 
-ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、树形数组等。
+ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、后台菜单、layui 组件输出与树形数组。
 
 - 文档站：<https://initearth.github.io/think-tree/>
 - 指南：[介绍与安装](https://initearth.github.io/think-tree/guide/) · [配置](https://initearth.github.io/think-tree/guide/config.html) · [API 参考](https://initearth.github.io/think-tree/guide/api.html) · [常用示例](https://initearth.github.io/think-tree/guide/examples.html)
@@ -15,6 +15,8 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
 - 支持生成 layui nav、menu、timeline 循环结构及 tree、treeTable、dropdown 数据
+- 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
+- 配置按 `default`、`layuinav`、`layuimenu` 等模块拆分
 - 可配置主键字段、父级字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 
@@ -208,12 +210,12 @@ $tree->init(
 | `getTree(...)` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl(...)` | 生成树形 UL HTML | `string` |
 | `getTreeMenu(...)` | 生成后台菜单 HTML | `string` |
-| `getLayuiNav(...)` | 生成 layui 导航菜单 HTML | `string` |
-| `getLayuiMenu(...)` | 生成 layui 基础菜单 HTML | `string` |
+| `getLayuiNav(...)` | 生成 layui 导航菜单循环项 HTML | `string` |
+| `getLayuiMenu(...)` | 生成 layui 基础菜单循环项 HTML | `string` |
 | `getLayuiTree(...)` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable(...)` | 生成 layui 树表组件数据 | `array` |
 | `getLayuiDropdown(...)` | 生成 layui 下拉菜单数据 | `array` |
-| `getLayuiTimeline(...)` | 生成 layui 时间线 HTML | `string` |
+| `getLayuiTimeline(...)` | 生成 layui 时间线循环项 HTML | `string` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
 | `getTreeList($data, $field)` | 将树形数组转换为二维数组 | `array` |
