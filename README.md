@@ -162,20 +162,6 @@ $childrenIds = $tree->getChildrenIds(1, true);
 
 完整参数与返回值说明请查看 [API 文档](https://initearth.github.io/think-tree/api.html)。
 
-## 兼容说明
-
-本包与常见的 `ba\Tree` 用法保持一致，仅命名空间不同。迁移时将：
-
-```php
-use ba\Tree;
-```
-
-替换为：
-
-```php
-use InitEarth\ThinkTree\Tree;
-```
-
 ## License
 
 MIT
