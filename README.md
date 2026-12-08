@@ -33,13 +33,13 @@ composer require initearth/think-tree
 use InitEarth\ThinkTree\Tree;
 
 $data = [
-    ['id' => 1, 'pid' => 0, 'name' => '一级栏目一'],
-    ['id' => 2, 'pid' => 0, 'name' => '一级栏目二'],
-    ['id' => 3, 'pid' => 1, 'name' => '二级栏目一'],
-    ['id' => 4, 'pid' => 1, 'name' => '二级栏目二'],
-    ['id' => 5, 'pid' => 2, 'name' => '二级栏目三'],
-    ['id' => 6, 'pid' => 3, 'name' => '三级栏目一'],
-    ['id' => 7, 'pid' => 3, 'name' => '三级栏目二'],
+    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
+    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二'],
+    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一'],
+    ['id' => 4, 'pid' => 1, 'title' => '二级栏目二'],
+    ['id' => 5, 'pid' => 2, 'title' => '二级栏目三'],
+    ['id' => 6, 'pid' => 3, 'title' => '三级栏目一'],
+    ['id' => 7, 'pid' => 3, 'title' => '三级栏目二'],
 ];
 
 $tree = Tree::instance()->init($data);
@@ -71,6 +71,15 @@ return [
     // 父级字段名称
     'pidname' => 'pid',
 
+    // 名称字段名称，也可以是 name
+    'title' => 'title',
+
+    // 是否只允许选择最终栏目（叶子节点）
+    'onlyleaf' => false,
+
+    // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
+    'leaf_field' => '',
+
     // 空格占位符
     'nbsp'    => '&nbsp;',
 
@@ -83,6 +92,9 @@ return [
 | --- | --- | --- | --- |
 | `idname` | string | `id` | 主键字段名称，修改后模板占位符需对应改为 `@新字段名` |
 | `pidname` | string | `pid` | 父级字段名称 |
+| `title` | string | `title` | 名称字段名称，也可以是 `name` |
+| `onlyleaf` | bool | `false` | 是否只允许选择最终栏目（叶子节点），`true` 时包含子级的节点将输出 `disabled` |
+| `leaf_field` | string | 空 | 最终栏目判断字段，如 `is_last`；留空时按是否存在子级判断，配置后优先读取该字段 |
 | `nbsp` | string | `&nbsp;` | 树形结构输出的空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 树型结构修饰符号，依次为竖线、分支、末枝 |
 
@@ -94,11 +106,12 @@ use InitEarth\ThinkTree\Tree;
 $tree = new Tree([
     'idname'  => 'cid',
     'pidname' => 'parent_id',
+    'title'   => 'name',
     'nbsp'    => '&nbsp;&nbsp;',
 ]);
 
-// 也可以在 init() 中指定父级字段与空格占位符
-$tree->init($data, 'parent_id', '&nbsp;');
+// 也可以在 init() 中指定父级字段、空格占位符与主键字段
+$tree->init($data, 'parent_id', '&nbsp;', 'cid');
 ```
 
 ## 主要方法
@@ -106,7 +119,7 @@ $tree->init($data, 'parent_id', '&nbsp;');
 | 方法 | 说明 | 返回 |
 | --- | --- | --- |
 | `instance($options)` | 获取单例实例 | `Tree` |
-| `init($arr, $pidname, $nbsp)` | 初始化树型数据 | `Tree` |
+| `init($arr, $pidname, $nbsp, $idname)` | 初始化树型数据 | `Tree` |
 | `getChild($myid)` | 获取直属子级，键为子级 ID | `array` |
 | `getChildren($myid, $withself)` | 获取所有子孙节点 | `array` |
 | `getChildrenIds($myid, $withself)` | 获取所有子孙节点 ID | `array` |
@@ -132,6 +145,33 @@ $options = $tree->getTree(
     [4]   // 禁用
 );
 ```
+
+### 只允许选择最终栏目
+
+```php
+$tree = new Tree(['onlyleaf' => true]);
+$tree->init($data);
+
+// 包含子级的节点会输出 disabled，只能选择叶子节点
+echo $tree->getTree(0);
+```
+
+如果数据中已有 `is_last` 字段，可配置 `leaf_field` 优先按字段判断：
+
+```php
+$tree = new Tree([
+    'onlyleaf'   => true,
+    'leaf_field' => 'is_last',
+]);
+$tree->init($data);
+
+// is_last = 1 可选，is_last = 0 输出 disabled
+echo $tree->getTree(0);
+```
+
+> `is_last` 需要在新增、删除、移动子级时由业务层同步维护；若无法保证一致性，建议留空 `leaf_field`，使用结构自动判断。
+
+完整的增删改查（维护 `is_last`）示例见 [docs/examples.html](docs/examples.html#leaf-field-crud)。
 
 ### 查询父级与子级
 

@@ -57,13 +57,13 @@
 use InitEarth\ThinkTree\Tree;
 
 $data = [
-    ['id' =&gt; 1, 'pid' =&gt; 0, 'name' =&gt; '一级栏目一'],
-    ['id' =&gt; 2, 'pid' =&gt; 0, 'name' =&gt; '一级栏目二'],
-    ['id' =&gt; 3, 'pid' =&gt; 1, 'name' =&gt; '二级栏目一'],
-    ['id' =&gt; 4, 'pid' =&gt; 1, 'name' =&gt; '二级栏目二'],
-    ['id' =&gt; 5, 'pid' =&gt; 2, 'name' =&gt; '二级栏目三'],
-    ['id' =&gt; 6, 'pid' =&gt; 3, 'name' =&gt; '三级栏目一'],
-    ['id' =&gt; 7, 'pid' =&gt; 3, 'name' =&gt; '三级栏目二'],
+    ['id' =&gt; 1, 'pid' =&gt; 0, 'title' =&gt; '一级栏目一'],
+    ['id' =&gt; 2, 'pid' =&gt; 0, 'title' =&gt; '一级栏目二'],
+    ['id' =&gt; 3, 'pid' =&gt; 1, 'title' =&gt; '二级栏目一'],
+    ['id' =&gt; 4, 'pid' =&gt; 1, 'title' =&gt; '二级栏目二'],
+    ['id' =&gt; 5, 'pid' =&gt; 2, 'title' =&gt; '二级栏目三'],
+    ['id' =&gt; 6, 'pid' =&gt; 3, 'title' =&gt; '三级栏目一'],
+    ['id' =&gt; 7, 'pid' =&gt; 3, 'title' =&gt; '三级栏目二'],
 ];
 
 $tree = Tree::instance()-&gt;init($data);</code></pre>
@@ -83,6 +83,213 @@ $options = $tree-&gt;getTree(0, "&lt;option value=@id @selected @disabled&gt;@sp
     '',
     "&lt;option value=@id @selected @disabled&gt;【顶级】@name&lt;/option&gt;"
 );</code></pre>
+
+            <h2 id="onlyleaf">只允许选择最终栏目</h2>
+            <p>某些场景下，上级栏目只用于分组，不能作为实际数据被选中。将 <code>onlyleaf</code> 配置为 <code>true</code> 后，包含子级的节点会输出 <code>disabled</code>，只有叶子节点可选。</p>
+
+            <h3>通过配置数组启用</h3>
+<pre><code>use InitEarth\ThinkTree\Tree;
+
+$tree = new Tree(['onlyleaf' =&gt; true]);
+$tree-&gt;init($data);
+
+echo $tree-&gt;getTree(0);</code></pre>
+
+            <h3>完整示例</h3>
+<pre><code>$data = [
+    ['id' =&gt; 1, 'pid' =&gt; 0, 'title' =&gt; '新闻中心'],
+    ['id' =&gt; 2, 'pid' =&gt; 1, 'title' =&gt; '公司新闻'],
+    ['id' =&gt; 3, 'pid' =&gt; 1, 'title' =&gt; '行业新闻'],
+    ['id' =&gt; 4, 'pid' =&gt; 0, 'title' =&gt; '关于我们'],
+];
+
+$tree = new Tree(['onlyleaf' =&gt; true]);
+$tree-&gt;init($data);
+
+echo $tree-&gt;getTree(0);</code></pre>
+            <p>输出结果中，<code>新闻中心</code> 包含子级，因此带有 <code>disabled</code> 属性；<code>公司新闻</code>、<code>行业新闻</code>、<code>关于我们</code> 均为叶子节点，可以正常选中。</p>
+<pre><code>&lt;option value=1 disabled&gt;新闻中心&lt;/option&gt;
+&lt;option value=2&gt;├─公司新闻&lt;/option&gt;
+&lt;option value=3&gt;└─行业新闻&lt;/option&gt;
+&lt;option value=4&gt;关于我们&lt;/option&gt;</code></pre>
+
+            <h3>在配置文件中启用</h3>
+<pre><code>// config/think-tree.php
+return [
+    'onlyleaf' =&gt; true,
+];</code></pre>
+            <p>配置后无需再向 <code>getTree()</code> 传入额外参数，所有树形下拉框都会自动应用该规则。模板需包含 <code>@disabled</code> 占位符（默认模板已包含）。</p>
+
+            <h3>使用 is_last 字段判断</h3>
+            <p>如果数据中已有表示最终栏目的字段（如 <code>is_last</code>），可配置 <code>leaf_field</code> 优先使用该字段，而不再依赖是否存在子级：</p>
+<pre><code>$tree = new Tree([
+    'onlyleaf'   =&gt; true,
+    'leaf_field' =&gt; 'is_last',
+]);
+
+$tree-&gt;init($data);
+echo $tree-&gt;getTree(0);</code></pre>
+            <p>此时 <code>is_last = 1</code> 的节点可选，<code>is_last = 0</code> 的节点输出 <code>disabled</code>。</p>
+            <div class="callout">
+                <p><code>is_last</code> 需要在新增、删除、移动子级时由业务层同步维护，否则会出现判断错误。若无法保证该字段的一致性，建议留空 <code>leaf_field</code>，使用结构自动判断。</p>
+            </div>
+
+            <h3 id="leaf-field-crud">完整增删改查示例</h3>
+            <p>以下示例使用 <code>category</code> 表维护 <code>is_last</code> 字段，并结合 <code>leaf_field</code> 实现「内容只能挂到最终栏目，子栏目只能挂在非最终栏目」的业务规则。</p>
+
+            <h4>1. 数据表结构</h4>
+<pre><code>CREATE TABLE `category` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `pid` int unsigned NOT NULL DEFAULT 0,
+  `title` varchar(100) NOT NULL DEFAULT '',
+  `is_last` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否最终栏目：1是 0否',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+
+            <h4>2. 读取：生成树形下拉框</h4>
+<pre><code>use app\model\Category;
+use InitEarth\ThinkTree\Tree;
+
+$data = Category::field('id,pid,title,is_last')-&gt;select()-&gt;toArray();
+
+$tree = new Tree([
+    'onlyleaf'   =&gt; true,
+    'leaf_field' =&gt; 'is_last',
+]);
+$tree-&gt;init($data);
+
+// 只有 is_last = 1 的栏目可选
+echo $tree-&gt;getTree(0, '&lt;option value=@id @selected @disabled&gt;@spacer@name&lt;/option&gt;', [$selectedId]);</code></pre>
+
+            <h4>3. 新增栏目</h4>
+            <p>新增栏目只能挂在非最终栏目下；新增成功后，父栏目需要更新为非最终栏目。</p>
+<pre><code>public function create(array $input): void
+{
+    $pid = (int) $input['pid'];
+
+    if ($pid &gt; 0) {
+        $parent = Category::find($pid);
+        if (!$parent) {
+            throw new \RuntimeException('父栏目不存在');
+        }
+        if ($parent-&gt;is_last) {
+            throw new \RuntimeException('最终栏目下不能再添加子栏目');
+        }
+    }
+
+    Category::create([
+        'pid'     =&gt; $pid,
+        'title'   =&gt; $input['title'],
+        'is_last' =&gt; 1, // 新栏目前默认为最终栏目
+    ]);
+
+    // 父栏目增加子级后变为非最终栏目
+    if ($pid &gt; 0) {
+        Category::where('id', $pid)-&gt;update(['is_last' =&gt; 0]);
+    }
+}</code></pre>
+
+            <h4>4. 修改栏目</h4>
+            <p>修改父级时，需要同时刷新旧父级和新父级的 <code>is_last</code>，并禁止移动到自己的子孙节点下。</p>
+<pre><code>public function update(int $id, array $input): void
+{
+    $category = Category::find($id);
+    if (!$category) {
+        throw new \RuntimeException('栏目不存在');
+    }
+
+    $oldPid = (int) $category-&gt;pid;
+    $newPid = isset($input['pid']) ? (int) $input['pid'] : $oldPid;
+
+    if ($newPid === $id || $this-&gt;isDescendant($id, $newPid)) {
+        throw new \RuntimeException('不能将栏目移动到自身或子孙节点下');
+    }
+
+    if ($newPid &gt; 0) {
+        $parent = Category::find($newPid);
+        if (!$parent || $parent-&gt;is_last) {
+            throw new \RuntimeException('目标父栏目不存在或已是最终栏目');
+        }
+    }
+
+    Category::where('id', $id)-&gt;update([
+        'title' =&gt; $input['title'] ?? $category-&gt;title,
+        'pid'   =&gt; $newPid,
+    ]);
+
+    // 刷新旧父级与新父级的 is_last
+    if ($oldPid !== $newPid) {
+        if ($oldPid &gt; 0) {
+            $this-&gt;refreshLast($oldPid);
+        }
+        if ($newPid &gt; 0) {
+            Category::where('id', $newPid)-&gt;update(['is_last' =&gt; 0]);
+        }
+    }
+}
+
+// 判断目标栏目是否为当前栏目的子孙节点
+private function isDescendant(int $id, int $targetId): bool
+{
+    $pid = $targetId;
+
+    while ($pid &gt; 0) {
+        if ($pid === $id) {
+            return true;
+        }
+        $pid = (int) Category::where('id', $pid)-&gt;value('pid');
+    }
+
+    return false;
+}</code></pre>
+
+            <h4>5. 删除栏目</h4>
+            <p>存在子栏目时不允许直接删除；删除最后一个子栏目后，父栏目恢复为最终栏目。</p>
+<pre><code>public function delete(int $id): void
+{
+    $category = Category::find($id);
+    if (!$category) {
+        return;
+    }
+
+    if (Category::where('pid', $id)-&gt;count() &gt; 0) {
+        throw new \RuntimeException('请先删除子栏目');
+    }
+
+    $pid = (int) $category-&gt;pid;
+    $category-&gt;delete();
+
+    if ($pid &gt; 0) {
+        $this-&gt;refreshLast($pid);
+    }
+}
+
+// 根据是否还有子级刷新 is_last
+private function refreshLast(int $id): void
+{
+    $hasChild = Category::where('pid', $id)-&gt;count() &gt; 0;
+    Category::where('id', $id)-&gt;update(['is_last' =&gt; $hasChild ? 0 : 1]);
+}</code></pre>
+
+            <h4>6. 添加内容</h4>
+            <p>发布内容时校验所选栏目必须是最终栏目：</p>
+<pre><code>public function createArticle(int $categoryId, string $title): void
+{
+    $category = Category::find($categoryId);
+
+    if (!$category || !$category-&gt;is_last) {
+        throw new \RuntimeException('只能向最终栏目添加内容');
+    }
+
+    // Article::create([
+    //     'category_id' =&gt; $categoryId,
+    //     'title'       =&gt; $title,
+    // ]);
+}</code></pre>
+
+            <div class="callout">
+                <p>如果无法保证 <code>is_last</code> 在每次增删改后都被正确维护，建议不要配置 <code>leaf_field</code>，直接让 Tree 按是否存在子级自动判断。</p>
+            </div>
 
             <h2 id="ul">树形 UL 列表</h2>
             <p>模板中的 <code>@childlist</code> 会输出子级列表，没有子级时为空：</p>
@@ -115,10 +322,10 @@ echo $tree-&gt;getTreeUl(
     [
         'id'       =&gt; 1,
         'pid'      =&gt; 0,
-        'name'     =&gt; '一级栏目一',
+        'title'    =&gt; '一级栏目一',
         'spacer'   =&gt; '',
         'childlist' =&gt; [
-            ['id' =&gt; 3, 'pid' =&gt; 1, 'name' =&gt; '二级栏目一', ...],
+            ['id' =&gt; 3, 'pid' =&gt; 1, 'title' =&gt; '二级栏目一', ...],
         ],
     ],
 ]
@@ -127,7 +334,7 @@ echo $tree-&gt;getTreeUl(
 <pre><code>$list = $tree-&gt;getTreeList($treeData);
 
 foreach ($list as $item) {
-    echo $item['name'];    // 已包含缩进前缀
+    echo $item['title'];    // 已包含缩进前缀
     echo $item['haschild']; // 是否包含子级
 }</code></pre>
 

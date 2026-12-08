@@ -90,7 +90,7 @@
 
             <div class="method">
                 <h3>init</h3>
-                <span class="signature">public function init(array $arr = [], ?string $pidname = null, ?string $nbsp = null): Tree</span>
+                <span class="signature">public function init(array $arr = [], ?string $pidname = null, ?string $nbsp = null, ?string $idname = null): Tree</span>
                 <p>设置二维数组数据，并可覆盖父级字段名与空格占位符。返回自身以支持链式调用。</p>
                 <div class="table-wrap">
                     <table>
@@ -99,6 +99,7 @@
                         <tr><td><code>$arr</code></td><td>array</td><td>包含 <code>id</code>、父级字段和业务字段的二维数组。</td></tr>
                         <tr><td><code>$pidname</code></td><td>string|null</td><td>父级字段名称，默认为配置值。</td></tr>
                         <tr><td><code>$nbsp</code></td><td>string|null</td><td>空格占位符，默认为配置值。</td></tr>
+                        <tr><td><code>$idname</code></td><td>string|null</td><td>主键字段名称，默认为配置值。</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -155,6 +156,7 @@
     string $toptpl = ''
 ): string</span>
                 <p>生成树形下拉框 HTML。模板中的 <code>@字段名</code> 会被节点数据替换，另提供 <code>@selected</code>、<code>@disabled</code>、<code>@spacer</code> 占位符。</p>
+                <p>当配置 <code>onlyleaf</code> 为 <code>true</code> 时，仅最终栏目（叶子节点）可选，包含子级的节点会输出 <code>disabled</code>；默认按是否存在子级判断，若配置了 <code>leaf_field</code>（如 <code>is_last</code>），则优先按该字段判断。</p>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>参数</th><th>说明</th></tr></thead>
@@ -233,19 +235,19 @@
 
             <div class="method">
                 <h3>getTreeList</h3>
-                <span class="signature">public function getTreeList(array $data = [], string $field = 'name'): array</span>
-                <p>将 <code>getTreeArray()</code> 的嵌套结果展开为二维数组。<code>$field</code> 指定的字段会拼接 <code>spacer</code> 前缀，并附加 <code>haschild</code> 标记。</p>
+                <span class="signature">public function getTreeList(array $data = [], ?string $field = null): array</span>
+                <p>将 <code>getTreeArray()</code> 的嵌套结果展开为二维数组。<code>$field</code> 指定的字段会拼接 <code>spacer</code> 前缀，并附加 <code>haschild</code> 标记；留空时使用配置的名称字段（默认为 <code>title</code>，也可以是 <code>name</code>）。</p>
             </div>
 
             <h2 id="placeholders">模板占位符</h2>
-            <p>渲染方法使用 <code>strtr()</code> 替换占位符，节点数组中的每个键都会生成对应的 <code>@键名</code>。例如节点包含 <code>name</code> 字段时，模板中可使用 <code>@name</code>。</p>
+            <p>渲染方法使用 <code>strtr()</code> 替换占位符，节点数组中的每个键都会生成对应的 <code>@键名</code>。例如节点包含 <code>title</code> 字段时可直接使用 <code>@title</code>；同时配置的名称字段始终可通过 <code>@name</code> 输出。</p>
             <div class="table-wrap">
                 <table>
                     <thead><tr><th>占位符</th><th>可用方法</th><th>说明</th></tr></thead>
                     <tbody>
                     <tr><td><code>@id</code></td><td>全部渲染方法</td><td>节点 ID。</td></tr>
                     <tr><td><code>@pid</code></td><td>全部渲染方法</td><td>父级 ID（字段名取决于 <code>pidname</code>）。</td></tr>
-                    <tr><td><code>@name</code></td><td>全部渲染方法</td><td>节点名称，实际取决于数据字段。</td></tr>
+                    <tr><td><code>@name</code></td><td>全部渲染方法</td><td>节点名称，指向配置的名称字段（默认 <code>title</code>）。</td></tr>
                     <tr><td><code>@selected</code></td><td>getTree / getTreeUl</td><td>选中状态标记。</td></tr>
                     <tr><td><code>@disabled</code></td><td>getTree / getTreeUl</td><td>禁用状态标记。</td></tr>
                     <tr><td><code>@spacer</code></td><td>getTree / getTreeSpecial</td><td>树形缩进符号。</td></tr>

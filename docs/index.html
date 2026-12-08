@@ -94,12 +94,12 @@
 use InitEarth\ThinkTree\Tree;
 
 $data = [
-    ['id' =&gt; 1, 'pid' =&gt; 0, 'name' =&gt; '一级栏目一'],
-    ['id' =&gt; 2, 'pid' =&gt; 0, 'name' =&gt; '一级栏目二'],
-    ['id' =&gt; 3, 'pid' =&gt; 1, 'name' =&gt; '二级栏目一'],
-    ['id' =&gt; 4, 'pid' =&gt; 1, 'name' =&gt; '二级栏目二'],
-    ['id' =&gt; 5, 'pid' =&gt; 2, 'name' =&gt; '二级栏目三'],
-    ['id' =&gt; 6, 'pid' =&gt; 3, 'name' =&gt; '三级栏目一'],
+    ['id' =&gt; 1, 'pid' =&gt; 0, 'title' =&gt; '一级栏目一'],
+    ['id' =&gt; 2, 'pid' =&gt; 0, 'title' =&gt; '一级栏目二'],
+    ['id' =&gt; 3, 'pid' =&gt; 1, 'title' =&gt; '二级栏目一'],
+    ['id' =&gt; 4, 'pid' =&gt; 1, 'title' =&gt; '二级栏目二'],
+    ['id' =&gt; 5, 'pid' =&gt; 2, 'title' =&gt; '二级栏目三'],
+    ['id' =&gt; 6, 'pid' =&gt; 3, 'title' =&gt; '三级栏目一'],
 ];
 
 $tree = Tree::instance()-&gt;init($data);

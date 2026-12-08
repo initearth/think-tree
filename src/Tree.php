@@ -5,33 +5,74 @@ namespace InitEarth\ThinkTree;
 use think\facade\Config;
 
 /**
- * 通用的树型类
+ * 通用树型结构生成类
+ *
+ * 将包含主键和父级字段的二维数组转换为树型结构，
+ * 支持树形下拉框、UL 列表、后台菜单及树形数组等输出。
+ *
  * @author XiaoYao <476552238li@gmail.com>
  */
 class Tree
 {
+    /**
+     * 单例实例
+     * @var Tree|null
+     */
     protected static $instance;
 
-    //默认配置
+    /**
+     * 默认配置
+     * @var array
+     */
     protected $config = [];
 
+    /**
+     * 当前生效的配置
+     * @var array
+     */
     public $options = [];
 
     /**
-     * 生成树型结构所需要的2维数组
+     * 生成树型结构所需的二维数组
      * @var array
      */
     public $arr = [];
 
     /**
-     * 生成树型结构所需修饰符号，可以换成图片
+     * 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
      * @var array
      */
     public $icon = ['│', '├', '└'];
 
-    public $nbsp = "&nbsp;";
+    /**
+     * 空格占位符
+     * @var string
+     */
+    public $nbsp = '&nbsp;';
 
+    /**
+     * 父级字段名称
+     * @var string
+     */
     public $pidname = 'pid';
+
+    /**
+     * 名称字段名称
+     * @var string
+     */
+    public $title = 'title';
+
+    /**
+     * 是否只允许选择最终栏目（叶子节点）
+     * @var bool
+     */
+    public $onlyleaf = false;
+
+    /**
+     * 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
+     * @var string
+     */
+    public $leaf_field = '';
 
     /**
      * 主键字段名称
@@ -39,38 +80,39 @@ class Tree
      */
     public $idname = 'id';
 
+    /**
+     * 构造函数
+     *
+     * @param array $options 配置项，支持 idname、pidname、title、onlyleaf、leaf_field、nbsp、icon
+     */
     public function __construct($options = [])
     {
-        if ($config = Config::get('think-tree')) {
+        // 读取配置文件中的默认配置
+        $config = Config::get('think-tree');
+        if ($config) {
             $this->options = array_merge($this->config, $config);
         }
+
+        // 实例化时传入的配置优先级更高
         $this->options = array_merge($this->options, $options);
 
-        if (isset($this->options['idname'])) {
-            $this->idname = $this->options['idname'];
-        }
-        if (isset($this->options['pidname'])) {
-            $this->pidname = $this->options['pidname'];
-        }
-        if (isset($this->options['nbsp'])) {
-            $this->nbsp = $this->options['nbsp'];
-        }
-        if (isset($this->options['icon'])) {
-            $this->icon = $this->options['icon'];
+        // 将配置项同步到实例属性
+        foreach (['idname', 'pidname', 'title', 'onlyleaf', 'leaf_field', 'nbsp', 'icon'] as $key) {
+            if (isset($this->options[$key])) {
+                $this->{$key} = $this->options[$key];
+            }
         }
     }
 
     /**
-     * 初始化
-     * @access public
+     * 获取单例实例
      *
-     * @param array $options 参数
-     *
-     * @return Tree
+     * @param array $options 首次创建实例时使用的配置
+     * @return static
      */
     public static function instance($options = [])
     {
-        if (is_null(self::$instance)) {
+        if (self::$instance === null) {
             self::$instance = new static($options);
         }
 
@@ -78,197 +120,200 @@ class Tree
     }
 
     /**
-     * 初始化方法
+     * 初始化树型数据
      *
-     * @param array  $arr     2维数组，例如：
-     *                        array(
-     *                        1 => array('id'=>'1','pid'=>0,'name'=>'一级栏目一'),
-     *                        2 => array('id'=>'2','pid'=>0,'name'=>'一级栏目二'),
-     *                        3 => array('id'=>'3','pid'=>1,'name'=>'二级栏目一'),
-     *                        4 => array('id'=>'4','pid'=>1,'name'=>'二级栏目二'),
-     *                        5 => array('id'=>'5','pid'=>2,'name'=>'二级栏目三'),
-     *                        6 => array('id'=>'6','pid'=>3,'name'=>'三级栏目一'),
-     *                        7 => array('id'=>'7','pid'=>3,'name'=>'三级栏目二')
-     *                        )
-     * @param string $pidname 父字段名称
-     * @param string $nbsp    空格占位符
-     *
-     * @return Tree
+     * @param array       $arr     二维数组，例如：
+     *                             [
+     *                             1 => ['id' => '1', 'pid' => 0, 'title' => '一级栏目一'],
+     *                             2 => ['id' => '2', 'pid' => 0, 'title' => '一级栏目二'],
+     *                             3 => ['id' => '3', 'pid' => 1, 'title' => '二级栏目一'],
+     *                             ]
+     * @param string|null $pidname 父级字段名称
+     * @param string|null $nbsp    空格占位符
+     * @param string|null $idname  主键字段名称
+     * @return $this
      */
-    public function init($arr = [], $pidname = null, $nbsp = null)
+    public function init($arr = [], $pidname = null, $nbsp = null, $idname = null)
     {
         $this->arr = $arr;
-        if ( ! is_null($pidname)) {
+
+        if ($pidname !== null) {
             $this->pidname = $pidname;
         }
-        if ( ! is_null($nbsp)) {
+        if ($nbsp !== null) {
             $this->nbsp = $nbsp;
+        }
+        if ($idname !== null) {
+            $this->idname = $idname;
         }
 
         return $this;
     }
 
     /**
-     * 得到子级数组
+     * 获取指定节点的直属子级
      *
-     * @param int
-     *
-     * @return array
+     * @param int|string $myid 父级节点 ID
+     * @return array 以子级主键为键的数组
      */
     public function getChild($myid)
     {
-        $newarr = [];
-        foreach ($this->arr as $value) {
-            if ( ! isset($value[$this->idname])) {
+        $children = [];
+        foreach ($this->arr as $item) {
+            if (!isset($item[$this->idname])) {
                 continue;
             }
-            if ($value[$this->pidname] == $myid) {
-                $newarr[$value[$this->idname]] = $value;
+            if ($item[$this->pidname] == $myid) {
+                $children[$item[$this->idname]] = $item;
             }
         }
 
-        return $newarr;
+        return $children;
     }
 
     /**
-     * 读取指定节点的所有孩子节点
+     * 获取指定节点的所有子孙节点
      *
-     * @param int     $myid     节点ID
-     * @param boolean $withself 是否包含自身
-     *
+     * @param int|string $myid     节点 ID
+     * @param bool       $withself 是否包含自身
      * @return array
      */
     public function getChildren($myid, $withself = false)
     {
-        $newarr = [];
-        foreach ($this->arr as $value) {
-            if ( ! isset($value[$this->idname])) {
+        $children = [];
+        foreach ($this->arr as $item) {
+            if (!isset($item[$this->idname])) {
                 continue;
             }
-            if ($value[$this->pidname] == $myid) {
-                $newarr[] = $value;
-                $newarr   = array_merge($newarr, $this->getChildren($value[$this->idname]));
-            } elseif ($withself && $value[$this->idname] == $myid) {
-                $newarr[] = $value;
+            if ($item[$this->pidname] == $myid) {
+                $children[] = $item;
+                // 递归收集子级的所有子孙节点
+                $children = array_merge($children, $this->getChildren($item[$this->idname]));
+            } elseif ($withself && $item[$this->idname] == $myid) {
+                $children[] = $item;
             }
         }
 
-        return $newarr;
+        return $children;
     }
 
     /**
-     * 读取指定节点的所有孩子节点ID
+     * 获取指定节点的所有子孙节点 ID
      *
-     * @param int     $myid     节点ID
-     * @param boolean $withself 是否包含自身
-     *
+     * @param int|string $myid     节点 ID
+     * @param bool       $withself 是否包含自身
      * @return array
      */
     public function getChildrenIds($myid, $withself = false)
     {
-        $childrenlist = $this->getChildren($myid, $withself);
-        $childrenids  = [];
-        foreach ($childrenlist as $k => $v) {
-            $childrenids[] = $v[$this->idname];
+        $ids = [];
+        foreach ($this->getChildren($myid, $withself) as $item) {
+            $ids[] = $item[$this->idname];
         }
 
-        return $childrenids;
+        return $ids;
     }
 
     /**
-     * 得到当前位置父辈数组
+     * 获取指定节点的直属父级
      *
-     * @param int
-     *
-     * @return array
+     * @param int|string $myid 节点 ID
+     * @return array 顶级节点返回空数组
      */
     public function getParent($myid)
     {
-        $pid    = 0;
-        $newarr = [];
-        foreach ($this->arr as $value) {
-            if ( ! isset($value[$this->idname])) {
+        $pid = 0;
+
+        // 先找到当前节点的父级 ID
+        foreach ($this->arr as $item) {
+            if (!isset($item[$this->idname])) {
                 continue;
             }
-            if ($value[$this->idname] == $myid) {
-                $pid = $value[$this->pidname];
+            if ($item[$this->idname] == $myid) {
+                $pid = $item[$this->pidname];
                 break;
             }
         }
-        if ($pid) {
-            foreach ($this->arr as $value) {
-                if ($value[$this->idname] == $pid) {
-                    $newarr[] = $value;
-                    break;
-                }
+
+        if (!$pid) {
+            return [];
+        }
+
+        // 再根据父级 ID 查找父级节点
+        foreach ($this->arr as $item) {
+            if ($item[$this->idname] == $pid) {
+                return [$item];
             }
         }
 
-        return $newarr;
+        return [];
     }
 
     /**
-     * 得到当前位置所有父辈数组
+     * 获取指定节点的所有父级
      *
-     * @param int
-     * @param bool $withself 是否包含自己
-     *
-     * @return array
+     * @param int|string $myid     节点 ID
+     * @param bool       $withself 是否包含自身
+     * @return array 按从根节点到直属父级的顺序返回
      */
     public function getParents($myid, $withself = false)
     {
-        $pid    = 0;
-        $newarr = [];
-        foreach ($this->arr as $value) {
-            if ( ! isset($value[$this->idname])) {
+        $pid = 0;
+        $parents = [];
+
+        // 查找当前节点，记录其父级 ID
+        foreach ($this->arr as $item) {
+            if (!isset($item[$this->idname])) {
                 continue;
             }
-            if ($value[$this->idname] == $myid) {
+            if ($item[$this->idname] == $myid) {
                 if ($withself) {
-                    $newarr[] = $value;
+                    $parents[] = $item;
                 }
-                $pid = $value[$this->pidname];
+                $pid = $item[$this->pidname];
                 break;
             }
         }
+
         if ($pid) {
-            $arr    = $this->getParents($pid, true);
-            $newarr = array_merge($arr, $newarr);
+            // 递归获取父级的父级，并拼接到当前结果之前
+            $parents = array_merge($this->getParents($pid, true), $parents);
         }
 
-        return $newarr;
+        return $parents;
     }
 
     /**
-     * 读取指定节点所有父类节点ID
+     * 获取指定节点的所有父级 ID
      *
-     * @param int     $myid
-     * @param boolean $withself
-     *
+     * @param int|string $myid     节点 ID
+     * @param bool       $withself 是否包含自身
      * @return array
      */
     public function getParentsIds($myid, $withself = false)
     {
-        $parentlist = $this->getParents($myid, $withself);
-        $parentsids = [];
-        foreach ($parentlist as $k => $v) {
-            $parentsids[] = $v[$this->idname];
+        $ids = [];
+        foreach ($this->getParents($myid, $withself) as $item) {
+            $ids[] = $item[$this->idname];
         }
 
-        return $parentsids;
+        return $ids;
     }
 
     /**
-     * 树型结构Option
+     * 生成树形下拉框 HTML
      *
-     * @param int    $myid        表示获得这个ID下的所有子级
-     * @param string $itemtpl     条目模板 如："<option value=@id @selected @disabled>@spacer@name</option>"
-     * @param mixed  $selectedids 被选中的ID，比如在做树型下拉框的时候需要用到
-     * @param mixed  $disabledids 被禁用的ID，比如在做树型下拉框的时候需要用到
-     * @param string $itemprefix  每一项前缀
-     * @param string $toptpl      顶级栏目的模板
-     *
+     * @param int|string $myid        起始节点 ID，通常为 0
+     * @param string     $itemtpl     条目模板，如 "<option value=@id @selected @disabled>@spacer@name</option>"
+     * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
+     * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
+     * @param string     $itemprefix  缩进前缀，递归时自动处理
+     * @param string     $toptpl      顶级栏目模板，留空时使用 $itemtpl
      * @return string
+     *
+     * 当 onlyleaf 配置为 true 时，仅最终栏目（无子级节点）可选，
+     * 其余节点会输出 disabled 状态。若配置了 leaf_field，
+     * 则优先使用该字段判断是否为最终栏目。
      */
     public function getTree(
         $myid,
@@ -278,92 +323,117 @@ class Tree
         $itemprefix = '',
         $toptpl = ''
     ) {
-        $ret    = '';
+        $html = '';
         $number = 1;
-        $childs = $this->getChild($myid);
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $value) {
-                $id = $value[$this->idname];
-                $j  = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer   = $itemprefix ? $itemprefix.$j : '';
-                $selected = $selectedids && in_array($id,
-                    (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = $disabledids && in_array($id,
-                    (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value    = array_merge($value,
-                    array('selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer));
-                $value    = array_combine(array_map(function ($k) {
-                    return '@'.$k;
-                }, array_keys($value)), $value);
-                $nstr     = strtr((($value["@{$this->pidname}"] == 0 || $this->getChild($id)) && $toptpl ? $toptpl : $itemtpl),
-                    $value);
-                $ret      .= $nstr;
-                $ret      .= $this->getTree($id, $itemtpl, $selectedids, $disabledids, $itemprefix.$k.$this->nbsp,
-                    $toptpl);
-                $number++;
-            }
+        $children = $this->getChild($myid);
+
+        if (!$children) {
+            return $html;
         }
 
-        return $ret;
+        $total = count($children);
+        foreach ($children as $item) {
+            $id = $item[$this->idname];
+            $subChildren = $this->getChild($id);
+
+            // 计算当前节点的树形修饰符号
+            $j = $k = '';
+            if ($number == $total) {
+                $j .= $this->icon[2];
+                $k = $itemprefix ? $this->nbsp : '';
+            } else {
+                $j .= $this->icon[1];
+                $k = $itemprefix ? $this->icon[0] : '';
+            }
+
+            $spacer = $itemprefix ? $itemprefix . $j : '';
+            $selected = $this->inIds($id, $selectedids) ? 'selected' : '';
+            // 仅允许选择最终栏目时，根据配置字段或子级结构判断是否可选
+            $isLeaf = !$subChildren;
+            if ($this->leaf_field !== '' && array_key_exists($this->leaf_field, $item)) {
+                $isLeaf = !empty($item[$this->leaf_field]);
+            }
+            $disabled = $this->inIds($id, $disabledids) || ($this->onlyleaf && !$isLeaf) ? 'disabled' : '';
+
+            $item = array_merge($item, [
+                'selected' => $selected,
+                'disabled' => $disabled,
+                'spacer'   => $spacer,
+            ]);
+            $placeholders = $this->toPlaceholders($item);
+
+            // 顶级栏目或包含子级时，使用顶级栏目模板
+            $isTopOrParent = $placeholders["@{$this->pidname}"] == 0 || $subChildren;
+            $html .= strtr($isTopOrParent && $toptpl ? $toptpl : $itemtpl, $placeholders);
+
+            // 递归渲染子级
+            $html .= $this->getTree(
+                $id,
+                $itemtpl,
+                $selectedids,
+                $disabledids,
+                $itemprefix . $k . $this->nbsp,
+                $toptpl
+            );
+            $number++;
+        }
+
+        return $html;
     }
 
     /**
-     * 树型结构UL
+     * 生成树形 UL 列表 HTML
      *
-     * @param int    $myid        表示获得这个ID下的所有子级
-     * @param string $itemtpl     条目模板 如："<li value=@id @selected @disabled>@name @childlist</li>"
-     * @param string $selectedids 选中的ID
-     * @param string $disabledids 禁用的ID
-     * @param string $wraptag     子列表包裹标签
-     * @param string $wrapattr    子列表包裹属性
-     *
+     * @param int|string $myid        起始节点 ID
+     * @param string     $itemtpl     条目模板，如 "<li value=@id>@name@childlist</li>"
+     * @param mixed      $selectedids 选中的 ID
+     * @param mixed      $disabledids 禁用的 ID
+     * @param string     $wraptag     子列表包裹标签
+     * @param string     $wrapattr    子列表包裹属性
      * @return string
      */
     public function getTreeUl($myid, $itemtpl, $selectedids = '', $disabledids = '', $wraptag = 'ul', $wrapattr = '')
     {
-        $str    = '';
-        $childs = $this->getChild($myid);
-        if ($childs) {
-            foreach ($childs as $value) {
-                $id = $value[$this->idname];
-                unset($value['child']);
-                $selected  = $selectedids && in_array($id,
-                    (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled  = $disabledids && in_array($id,
-                    (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value     = array_merge($value, array('selected' => $selected, 'disabled' => $disabled));
-                $value     = array_combine(array_map(function ($k) {
-                    return '@'.$k;
-                }, array_keys($value)), $value);
-                $nstr      = strtr($itemtpl, $value);
-                $childdata = $this->getTreeUl($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr);
-                $childlist = $childdata ? "<{$wraptag} {$wrapattr}>".$childdata."</{$wraptag}>" : "";
-                $str       .= strtr($nstr, array('@childlist' => $childlist));
-            }
+        $html = '';
+        $children = $this->getChild($myid);
+
+        if (!$children) {
+            return $html;
         }
 
-        return $str;
+        foreach ($children as $item) {
+            $id = $item[$this->idname];
+            unset($item['child']);
+
+            $selected = $this->inIds($id, $selectedids) ? 'selected' : '';
+            $disabled = $this->inIds($id, $disabledids) ? 'disabled' : '';
+
+            $item = array_merge($item, [
+                'selected' => $selected,
+                'disabled' => $disabled,
+            ]);
+            $placeholders = $this->toPlaceholders($item);
+
+            // 递归渲染子级列表
+            $childhtml = $this->getTreeUl($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr);
+            $childlist = $childhtml ? "<{$wraptag} {$wrapattr}>{$childhtml}</{$wraptag}>" : '';
+
+            $html .= strtr(strtr($itemtpl, $placeholders), ['@childlist' => $childlist]);
+        }
+
+        return $html;
     }
 
     /**
-     * 菜单数据
+     * 生成后台菜单 HTML
      *
-     * @param int    $myid
-     * @param string $itemtpl
-     * @param mixed  $selectedids
-     * @param mixed  $disabledids
-     * @param string $wraptag
-     * @param string $wrapattr
-     * @param int    $deeplevel
-     *
+     * @param int|string $myid        起始节点 ID
+     * @param string     $itemtpl     条目模板
+     * @param mixed      $selectedids 选中的 ID
+     * @param mixed      $disabledids 禁用的 ID
+     * @param string     $wraptag     子列表包裹标签
+     * @param string     $wrapattr    子列表包裹属性
+     * @param int        $deeplevel   当前深度
      * @return string
      */
     public function getTreeMenu(
@@ -375,157 +445,223 @@ class Tree
         $wrapattr = '',
         $deeplevel = 0
     ) {
-        $str    = '';
-        $childs = $this->getChild($myid);
-        if ($childs) {
-            foreach ($childs as $value) {
-                $id = $value[$this->idname];
-                unset($value['child']);
-                $selected  = in_array($id,
-                    (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled  = in_array($id,
-                    (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value     = array_merge($value, array('selected' => $selected, 'disabled' => $disabled));
-                $value     = array_combine(array_map(function ($k) {
-                    return '@'.$k;
-                }, array_keys($value)), $value);
-                $bakvalue  = array_intersect_key($value, array_flip(['@url', '@caret', '@class']));
-                $value     = array_diff_key($value, $bakvalue);
-                $nstr      = strtr($itemtpl, $value);
-                $value     = array_merge($value, $bakvalue);
-                $childdata = $this->getTreeMenu($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr,
-                    $deeplevel + 1);
-                $childlist = $childdata ? "<{$wraptag} {$wrapattr}>".$childdata."</{$wraptag}>" : "";
-                $childlist = strtr($childlist, array('@class' => $childdata ? 'last' : ''));
-                $value     = array(
-                    '@childlist' => $childlist,
-                    '@url'       => $childdata || ! isset($value['@url']) ? "javascript:;" : url($value['@url']),
-                    '@addtabs'   => $childdata || ! isset($value['@url']) ? "" : (stripos($value['@url'],
-                            "?") !== false ? "&" : "?")."ref=addtabs",
-                    '@caret'     => ($childdata && ( ! isset($value['@badge']) || ! $value['@badge']) ? '<i class="fa fa-angle-left"></i>' : ''),
-                    '@badge'     => isset($value['@badge']) ? $value['@badge'] : '',
-                    '@class'     => ($selected ? ' active' : '').($disabled ? ' disabled' : '').($childdata ? ' treeview' : ''),
-                );
-                $str       .= strtr($nstr, $value);
-            }
+        $html = '';
+        $children = $this->getChild($myid);
+
+        if (!$children) {
+            return $html;
         }
 
-        return $str;
+        foreach ($children as $item) {
+            $id = $item[$this->idname];
+            unset($item['child']);
+
+            // 与 getTree 不同，这里未对空 ID 集合做短路处理，保持原有行为
+            $selected = in_array($id, is_array($selectedids) ? $selectedids : explode(',', $selectedids)) ? 'selected' : '';
+            $disabled = in_array($id, is_array($disabledids) ? $disabledids : explode(',', $disabledids)) ? 'disabled' : '';
+
+            $item = array_merge($item, [
+                'selected' => $selected,
+                'disabled' => $disabled,
+            ]);
+            $placeholders = $this->toPlaceholders($item);
+
+            // @url、@caret、@class 由本方法统一处理，先暂存并从替换数组中移除
+            $deferred = array_intersect_key($placeholders, array_flip(['@url', '@caret', '@class']));
+            $placeholders = array_diff_key($placeholders, $deferred);
+            $itemhtml = strtr($itemtpl, $placeholders);
+            $placeholders = array_merge($placeholders, $deferred);
+
+            // 递归渲染子级菜单
+            $childhtml = $this->getTreeMenu($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr, $deeplevel + 1);
+            $childlist = $childhtml ? "<{$wraptag} {$wrapattr}>{$childhtml}</{$wraptag}>" : '';
+            $childlist = strtr($childlist, ['@class' => $childhtml ? 'last' : '']);
+
+            // 统一生成菜单相关的占位符
+            $placeholders = [
+                '@childlist' => $childlist,
+                '@url'       => $childhtml || !isset($placeholders['@url']) ? 'javascript:;' : url($placeholders['@url']),
+                '@addtabs'   => $childhtml || !isset($placeholders['@url']) ? '' : (stripos($placeholders['@url'], '?') !== false ? '&' : '?') . 'ref=addtabs',
+                '@caret'     => $childhtml && (!isset($placeholders['@badge']) || !$placeholders['@badge']) ? '<i class="fa fa-angle-left"></i>' : '',
+                '@badge'     => isset($placeholders['@badge']) ? $placeholders['@badge'] : '',
+                '@class'     => ($selected ? ' active' : '') . ($disabled ? ' disabled' : '') . ($childhtml ? ' treeview' : ''),
+            ];
+            $html .= strtr($itemhtml, $placeholders);
+        }
+
+        return $html;
     }
 
     /**
-     * 特殊
+     * 按禁用状态使用不同模板生成 HTML
      *
-     * @param integer $myid        要查询的ID
-     * @param string  $itemtpl1    第一种HTML代码方式
-     * @param string  $itemtpl2    第二种HTML代码方式
-     * @param mixed   $selectedids 默认选中
-     * @param mixed   $disabledids 禁用
-     * @param string  $itemprefix  前缀
-     *
+     * @param int|string $myid        起始节点 ID
+     * @param string     $itemtpl1    正常节点模板
+     * @param string     $itemtpl2    禁用节点模板
+     * @param mixed      $selectedids 选中的 ID
+     * @param mixed      $disabledids 禁用的 ID
+     * @param string     $itemprefix  缩进前缀
      * @return string
      */
     public function getTreeSpecial($myid, $itemtpl1, $itemtpl2, $selectedids = 0, $disabledids = 0, $itemprefix = '')
     {
-        $ret    = '';
+        $html = '';
         $number = 1;
-        $childs = $this->getChild($myid);
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $id => $value) {
-                $j = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer   = $itemprefix ? $itemprefix.$j : '';
-                $selected = $selectedids && in_array($id,
-                    (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = $disabledids && in_array($id,
-                    (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value    = array_merge($value,
-                    array('selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer));
-                $value    = array_combine(array_map(function ($k) {
-                    return '@'.$k;
-                }, array_keys($value)), $value);
-                $nstr     = strtr(! isset($value['@disabled']) || ! $value['@disabled'] ? $itemtpl1 : $itemtpl2,
-                    $value);
+        $children = $this->getChild($myid);
 
-                $ret .= $nstr;
-                $ret .= $this->getTreeSpecial($id, $itemtpl1, $itemtpl2, $selectedids, $disabledids,
-                    $itemprefix.$k.$this->nbsp);
-                $number++;
-            }
+        if (!$children) {
+            return $html;
         }
 
-        return $ret;
+        $total = count($children);
+        foreach ($children as $id => $item) {
+            // 计算当前节点的树形修饰符号
+            $j = $k = '';
+            if ($number == $total) {
+                $j .= $this->icon[2];
+                $k = $itemprefix ? $this->nbsp : '';
+            } else {
+                $j .= $this->icon[1];
+                $k = $itemprefix ? $this->icon[0] : '';
+            }
+
+            $spacer = $itemprefix ? $itemprefix . $j : '';
+            $selected = $this->inIds($id, $selectedids) ? 'selected' : '';
+            $disabled = $this->inIds($id, $disabledids) ? 'disabled' : '';
+
+            $item = array_merge($item, [
+                'selected' => $selected,
+                'disabled' => $disabled,
+                'spacer'   => $spacer,
+            ]);
+            $placeholders = $this->toPlaceholders($item);
+
+            // 根据 disabled 状态选择模板
+            $tpl = !isset($placeholders['@disabled']) || !$placeholders['@disabled'] ? $itemtpl1 : $itemtpl2;
+            $html .= strtr($tpl, $placeholders);
+
+            $html .= $this->getTreeSpecial(
+                $id,
+                $itemtpl1,
+                $itemtpl2,
+                $selectedids,
+                $disabledids,
+                $itemprefix . $k . $this->nbsp
+            );
+            $number++;
+        }
+
+        return $html;
     }
 
     /**
+     * 生成树形数组
      *
-     * 获取树状数组
-     *
-     * @param string $myid       要查询的ID
-     * @param string $itemprefix 前缀
-     *
-     * @return array
+     * @param int|string $myid       起始节点 ID
+     * @param string     $itemprefix 缩进前缀
+     * @return array 每个节点附加 spacer 和 childlist
      */
     public function getTreeArray($myid, $itemprefix = '')
     {
-        $childs = $this->getChild($myid);
-        $n      = 0;
-        $data   = [];
+        $children = $this->getChild($myid);
+        $data = [];
         $number = 1;
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $id => $value) {
-                $j = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer                = $itemprefix ? $itemprefix.$j : '';
-                $value['spacer']       = $spacer;
-                $data[$n]              = $value;
-                $data[$n]['childlist'] = $this->getTreeArray($id, $itemprefix.$k.$this->nbsp);
-                $n++;
-                $number++;
+
+        if (!$children) {
+            return $data;
+        }
+
+        $total = count($children);
+        foreach ($children as $id => $item) {
+            // 计算当前节点的树形修饰符号
+            $j = $k = '';
+            if ($number == $total) {
+                $j .= $this->icon[2];
+                $k = $itemprefix ? $this->nbsp : '';
+            } else {
+                $j .= $this->icon[1];
+                $k = $itemprefix ? $this->icon[0] : '';
             }
+
+            $item['spacer'] = $itemprefix ? $itemprefix . $j : '';
+            $item['childlist'] = $this->getTreeArray($id, $itemprefix . $k . $this->nbsp);
+            $data[] = $item;
+
+            $number++;
         }
 
         return $data;
     }
 
     /**
-     * 将getTreeArray的结果返回为二维数组
+     * 将 getTreeArray 的嵌套结果展开为二维数组
      *
-     * @param array  $data
-     * @param string $field
-     *
+     * @param array       $data  树形数组
+     * @param string|null $field 需要拼接缩进前缀的字段，默认使用配置的名称字段
      * @return array
      */
-    public function getTreeList($data = [], $field = 'name')
+    public function getTreeList($data = [], $field = null)
     {
-        $arr = [];
-        foreach ($data as $k => $v) {
-            $childlist = isset($v['childlist']) ? $v['childlist'] : [];
-            unset($v['childlist']);
-            $v[$field]     = $v['spacer'].' '.$v[$field];
-            $v['haschild'] = $childlist ? 1 : 0;
-            if ($v[$this->idname]) {
-                $arr[] = $v;
+        $field = $field ?: $this->title;
+
+        $list = [];
+        foreach ($data as $item) {
+            $childlist = isset($item['childlist']) ? $item['childlist'] : [];
+            unset($item['childlist']);
+
+            $item[$field] = $item['spacer'] . ' ' . $item[$field];
+            $item['haschild'] = $childlist ? 1 : 0;
+
+            if ($item[$this->idname]) {
+                $list[] = $item;
             }
+
             if ($childlist) {
-                $arr = array_merge($arr, $this->getTreeList($childlist, $field));
+                $list = array_merge($list, $this->getTreeList($childlist, $field));
             }
         }
 
-        return $arr;
+        return $list;
+    }
+
+    /**
+     * 判断指定 ID 是否在 ID 集合中
+     *
+     * @param mixed $id  节点 ID
+     * @param mixed $ids 数组或逗号分隔字符串
+     * @return bool
+     */
+    protected function inIds($id, $ids)
+    {
+        if (!$ids) {
+            return false;
+        }
+
+        return in_array($id, is_array($ids) ? $ids : explode(',', $ids));
+    }
+
+    /**
+     * 将节点字段名转换为模板占位符
+     *
+     * 例如 ['id' => 1, 'title' => 'A'] 转换为 ['@id' => 1, '@name' => 'A']
+     *
+     * @param array $item 节点数据
+     * @return array
+     */
+    protected function toPlaceholders(array $item)
+    {
+        $placeholders = array_combine(
+            array_map(function ($key) {
+                return '@' . $key;
+            }, array_keys($item)),
+            $item
+        );
+
+        // 始终提供 @name 别名，指向配置的名称字段
+        if (isset($item[$this->title])) {
+            $placeholders['@name'] = $item[$this->title];
+        }
+
+        return $placeholders;
     }
 }
