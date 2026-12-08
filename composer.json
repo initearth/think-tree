@@ -10,8 +10,8 @@
     ],
     "license": "MIT",
     "require": {
-        "php": ">=7.1",
-        "topthink/framework": "^5.1 || ^6.0 || ^8.0"
+        "php": ">=8.4",
+        "topthink/framework": "^8.1"
     },
     "autoload": {
         "psr-4": {

@@ -20,7 +20,7 @@ features:
   - title: 无限级分类
     details: 基于 id / pid 字段构建任意层级的树型结构，不依赖数据库扩展。
   - title: 多种输出
-    details: 支持树形下拉框、UL 列表、后台菜单 HTML 以及树形数组。
+    details: 支持树形下拉框、UL 列表、后台菜单、layui 导航/菜单/树/树表/下拉/时间线及树形数组。
   - title: 灵活配置
     details: 主键、父级、名称字段，以及空格占位符和修饰符号均可配置。
   - title: 便捷查询
@@ -28,5 +28,5 @@ features:
   - title: 叶子节点控制
     details: 只允许选择最终栏目，可按子级结构自动判断，也可读取 is_last 字段。
   - title: 轻量无侵入
-    details: 单个类实现，零额外依赖，兼容 ThinkPHP 5.1 / 6.x / 8.x。
+    details: 单个类实现，零额外依赖，兼容 ThinkPHP 8.1+。
 ---

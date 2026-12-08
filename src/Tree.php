@@ -2,7 +2,14 @@
 
 namespace InitEarth\ThinkTree;
 
+use InitEarth\ThinkTree\Layui\LayuiDropdown;
+use InitEarth\ThinkTree\Layui\LayuiMenu;
+use InitEarth\ThinkTree\Layui\LayuiNav;
+use InitEarth\ThinkTree\Layui\LayuiTimeline;
+use InitEarth\ThinkTree\Layui\LayuiTree;
+use InitEarth\ThinkTree\Layui\LayuiTreeTable;
 use think\facade\Config;
+use think\facade\Route;
 
 /**
  * 通用树型结构生成类
@@ -443,6 +450,96 @@ class Tree
     }
 
     /**
+     * 生成 layui 导航菜单 HTML
+     *
+     * @see LayuiNav::render()
+     */
+    public function getLayuiNav(
+        $myid,
+        $selectedids = '',
+        $disabledids = '',
+        $itemtpl = '<a href="@url">@name@badge</a>',
+        $wraptag = 'ul',
+        $wrapattr = 'class="layui-nav"',
+        $deeplevel = 0
+    ) {
+        return (new LayuiNav($this))->render(
+            $myid,
+            $selectedids,
+            $disabledids,
+            $itemtpl,
+            $wraptag,
+            $wrapattr,
+            $deeplevel
+        );
+    }
+
+    /**
+     * 生成 layui 基础菜单 HTML
+     *
+     * @see LayuiMenu::render()
+     */
+    public function getLayuiMenu(
+        $myid,
+        $selectedids = '',
+        $disabledids = '',
+        $itemtpl = '<a href="@url">@name@badge</a>',
+        $wraptag = 'ul',
+        $wrapattr = 'class="layui-menu"',
+        $deeplevel = 0
+    ) {
+        return (new LayuiMenu($this))->render(
+            $myid,
+            $selectedids,
+            $disabledids,
+            $itemtpl,
+            $wraptag,
+            $wrapattr,
+            $deeplevel
+        );
+    }
+
+    /**
+     * 生成 layui 树组件 HTML
+     *
+     * @see LayuiTree::render()
+     */
+    public function getLayuiTree($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree', array $options = [])
+    {
+        return (new LayuiTree($this))->render($myid, $selectedids, $disabledids, $elem, $options);
+    }
+
+    /**
+     * 生成 layui 树表组件 HTML
+     *
+     * @see LayuiTreeTable::render()
+     */
+    public function getLayuiTreeTable($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree-table', array $options = [])
+    {
+        return (new LayuiTreeTable($this))->render($myid, $selectedids, $disabledids, $elem, $options);
+    }
+
+    /**
+     * 生成 layui 下拉菜单 HTML
+     *
+     * @see LayuiDropdown::render()
+     */
+    public function getLayuiDropdown($myid, $text = '下拉菜单', $elem = 'layui-dropdown', array $options = [], $selectedids = '', $disabledids = '')
+    {
+        return (new LayuiDropdown($this))->render($myid, $text, $elem, $options, $selectedids, $disabledids);
+    }
+
+    /**
+     * 生成 layui 时间线 HTML
+     *
+     * @see LayuiTimeline::render()
+     */
+    public function getLayuiTimeline(array $data = [], $title = 'title', $content = 'content', $icon = 'icon', $wrapattr = 'class="layui-timeline"')
+    {
+        return (new LayuiTimeline($this))->render($data, $title, $content, $icon, $wrapattr);
+    }
+
+    /**
      * 生成后台菜单 HTML
      *
      * @param int|string $myid        起始节点 ID
@@ -498,7 +595,7 @@ class Tree
             // 统一生成菜单相关的占位符
             $placeholders = [
                 '@childlist' => $childlist,
-                '@url'       => $childhtml || !isset($placeholders['@url']) ? 'javascript:;' : url($placeholders['@url']),
+                '@url'       => $childhtml || !isset($placeholders['@url']) ? 'javascript:;' : (string) Route::buildUrl($placeholders['@url']),
                 '@addtabs'   => $childhtml || !isset($placeholders['@url']) ? '' : (stripos($placeholders['@url'], '?') !== false ? '&' : '?') . 'ref=addtabs',
                 '@caret'     => $childhtml && (!isset($placeholders['@badge']) || !$placeholders['@badge']) ? '<i class="fa fa-angle-left"></i>' : '',
                 '@badge'     => isset($placeholders['@badge']) ? $placeholders['@badge'] : '',

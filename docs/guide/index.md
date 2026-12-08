@@ -9,14 +9,15 @@
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
+- 支持生成 layui nav、menu、tree、treeTable、dropdown、timeline 组件结构
 - 可配置主键字段、父级字段、名称字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 - 支持只允许选择最终栏目（叶子节点），可按子级结构或 `is_last` 字段判断
 
 ## 环境要求
 
-- PHP >= 7.1
-- ThinkPHP 5.1 / 6.x / 8.x
+- PHP >= 8.4
+- ThinkPHP 8.1+
 
 ## 安装
 
@@ -51,7 +52,7 @@ CREATE TABLE `category` (
 $data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray();
 ```
 
-> ThinkPHP 6.x / 8.x 返回 Collection，使用 `toArray()` 转为数组；ThinkPHP 5.1 的 `select()` 已直接返回数组。
+> ThinkPHP 8.1 返回 Collection，使用 `toArray()` 转为数组。
 
 ## 快速开始
 

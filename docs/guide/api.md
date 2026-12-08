@@ -17,6 +17,12 @@
 | `getTree()` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl()` | 生成树形 UL HTML | `string` |
 | `getTreeMenu()` | 生成后台菜单 HTML | `string` |
+| `getLayuiNav()` | 生成 layui 导航菜单 HTML | `string` |
+| `getLayuiMenu()` | 生成 layui 基础菜单 HTML | `string` |
+| `getLayuiTree()` | 生成 layui 树组件 HTML | `string` |
+| `getLayuiTreeTable()` | 生成 layui 树表组件 HTML | `string` |
+| `getLayuiDropdown()` | 生成 layui 下拉菜单 HTML | `string` |
+| `getLayuiTimeline()` | 生成 layui 时间线 HTML | `string` |
 | `getTreeSpecial()` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray()` | 生成树形数组 | `array` |
 | `getTreeList()` | 树形数组转二维数组 | `array` |
@@ -177,6 +183,312 @@ public function getTreeMenu(
 | `@badge` | 节点 `badge` 字段的值。 |
 | `@class` | 根据选中、禁用、含子级状态生成的 class。 |
 
+### getLayuiNav
+
+```php
+public function getLayuiNav(
+    $myid,
+    $selectedids = '',
+    $disabledids = '',
+    $itemtpl = '<a href="@url">@name@badge</a>',
+    $wraptag = 'ul',
+    $wrapattr = 'class="layui-nav"',
+    $deeplevel = 0
+): string
+```
+
+生成符合 [layui nav](https://layui.dev/docs/2/nav/) 规范的导航菜单 HTML，结构为 `ul.layui-nav > li.layui-nav-item > dl.layui-nav-child > dd`。
+
+- 选中节点：`li` / `dd` 追加 `layui-this`
+- 含选中子孙的父级：`li` 追加 `layui-nav-itemed`（默认展开）
+- 含子级的节点链接自动输出 `javascript:;`
+- 节点 `badge` 字段输出 `span.layui-badge`，值为 `dot` 时输出 `span.layui-badge-dot`
+- 节点 `url` 字段经 `think\facade\Route::buildUrl()` 解析；以 `http(s)://`、`/`、`#`、`javascript:` 开头的地址原样输出
+
+| 参数 | 说明 |
+| --- | --- |
+| `$myid` | 起始节点 ID，通常为 `0` 表示从顶级开始。 |
+| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串。 |
+| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串，输出 `layui-disabled`。 |
+| `$itemtpl` | 菜单项模板，默认 `<a href="@url">@name@badge</a>`。 |
+| `$wraptag` | 导航容器标签，默认 `ul`。 |
+| `$wrapattr` | 导航容器属性，默认 `class="layui-nav"`；垂直导航可传 `class="layui-nav layui-nav-tree layui-nav-side"`。 |
+| `$deeplevel` | 当前层级，递归时内部使用。 |
+
+模板除节点字段对应的 `@字段名` 外，还提供以下占位符：
+
+| 占位符 | 说明 |
+| --- | --- |
+| `@url` | 处理后的链接地址。 |
+| `@badge` | 徽章 HTML，无徽章时为空。 |
+| `@selected` | 选中时输出 `layui-this`，否则为空。 |
+| `@disabled` | 禁用时输出 `layui-disabled`，否则为空。 |
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index'],
+    ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => ''],
+    ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
+    ['id' => 4, 'pid' => 2, 'title' => '分类管理', 'url' => '/admin/category', 'badge' => 'dot'],
+];
+
+$tree = Tree::instance()->init($data);
+
+// 水平导航
+echo $tree->getLayuiNav(0, [3]);
+
+// 垂直导航
+echo $tree->getLayuiNav(
+    0,
+    [3],
+    [4],
+    '<a href="@url">@name@badge</a>',
+    'ul',
+    'class="layui-nav layui-nav-tree layui-nav-side"'
+);
+```
+
+输出示例：
+
+```html
+<ul class="layui-nav">
+  <li class="layui-nav-item"><a href="/admin/index">控制台</a></li>
+  <li class="layui-nav-item layui-nav-itemed">
+    <a href="javascript:;">内容管理</a>
+    <dl class="layui-nav-child">
+      <dd class="layui-this"><a href="/admin/article">文章管理</a></dd>
+      <dd><a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a></dd>
+    </dl>
+  </li>
+</ul>
+```
+
+::: tip 提示
+渲染后按 layui 的用法调用 `layui.element.render('nav')` 即可。layui nav 原生样式主要适配两级菜单，更深层级会保留嵌套结构，可能需要自行补充样式。
+:::
+
+### getLayuiMenu
+
+```php
+public function getLayuiMenu(
+    $myid,
+    $selectedids = '',
+    $disabledids = '',
+    $itemtpl = '<a href="@url">@name@badge</a>',
+    $wraptag = 'ul',
+    $wrapattr = 'class="layui-menu"',
+    $deeplevel = 0
+): string
+```
+
+生成符合 [layui menu](https://layui.dev/docs/2/menu/) 规范的基础菜单 HTML，结构为 `ul.layui-menu > li > div.layui-menu-body-title`。
+
+- 含子级的节点默认渲染为纵向菜单组 `layui-menu-item-group`
+- 节点 `menu_type` 为 `parent` 时渲染为横向子菜单面板 `layui-menu-item-parent`
+- 选中节点追加 `layui-menu-item-checked`
+- 含选中子孙的菜单组自动追加 `layui-menu-item-down` 展开
+- 节点 `spread` 为真时默认展开；`allow_spread` 为 `false` 时输出 `isAllowSpread: false`
+- 节点 `badge` 字段输出徽章，值为 `dot` 时输出 `layui-badge-dot`
+- 节点 `url` 字段经 `think\facade\Route::buildUrl()` 解析，处理规则与 `getLayuiNav()` 一致
+
+| 参数 | 说明 |
+| --- | --- |
+| `$myid` | 起始节点 ID，通常为 `0` 表示从顶级开始。 |
+| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串。 |
+| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串，输出 `layui-disabled`。 |
+| `$itemtpl` | 菜单标题模板，默认 `<a href="@url">@name@badge</a>`。 |
+| `$wraptag` | 菜单容器标签，默认 `ul`。 |
+| `$wrapattr` | 菜单容器属性，默认 `class="layui-menu"`；可追加 `layui-menu-lg` 或 `lay-accordion`。 |
+| `$deeplevel` | 当前层级，递归时内部使用。 |
+
+模板除节点字段对应的 `@字段名` 外，还提供 `@url`、`@badge`、`@selected`（值 `layui-menu-item-checked`）和 `@disabled`（值 `layui-disabled`）。
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index', 'badge' => 8],
+    ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => ''],
+    ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
+    ['id' => 4, 'pid' => 2, 'title' => '分类管理', 'url' => '/admin/category', 'badge' => 'dot'],
+    ['id' => 5, 'pid' => 0, 'title' => '系统设置', 'url' => '', 'menu_type' => 'parent'],
+    ['id' => 6, 'pid' => 5, 'title' => '站点配置', 'url' => '/admin/config'],
+];
+
+$tree = Tree::instance()->init($data);
+
+echo $tree->getLayuiMenu(0, [3]);
+```
+
+输出示例：
+
+```html
+<ul class="layui-menu">
+  <li lay-options="{id: 1}">
+    <div class="layui-menu-body-title">
+      <a href="/admin/index">控制台<span class="layui-badge">8</span></a>
+    </div>
+  </li>
+  <li class="layui-menu-item-group layui-menu-item-down" lay-options="{id: 2, type: 'group'}">
+    <div class="layui-menu-body-title">
+      <a href="javascript:;">内容管理</a><i class="layui-icon layui-icon-up"></i>
+    </div>
+    <ul>
+      <li class="layui-menu-item-checked" lay-options="{id: 3}">
+        <div class="layui-menu-body-title"><a href="/admin/article">文章管理</a></div>
+      </li>
+      <li lay-options="{id: 4}">
+        <div class="layui-menu-body-title">
+          <a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a>
+        </div>
+      </li>
+    </ul>
+  </li>
+</ul>
+```
+
+::: tip 提示
+基础菜单建议放在 `layui-panel` 面板容器中，并按 layui menu 文档通过 `dropdown` 组件渲染。
+:::
+
+### getLayuiTree
+
+```php
+public function getLayuiTree(
+    $myid,
+    $selectedids = '',
+    $disabledids = '',
+    $elem = 'layui-tree',
+    array $options = []
+): string
+```
+
+生成 layui [树组件](https://layui.dev/docs/2/tree/) 的容器 `<div>` 及 `layui.tree.render` 初始化脚本。
+
+- 节点自动映射 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`
+- `spread` 在节点本身设置或含选中子孙时为 `true`
+- 节点 `url` / `href` 经 `Route::buildUrl()` 解析后写入 `href`
+
+| 参数 | 说明 |
+| --- | --- |
+| `$myid` | 起始节点 ID，通常为 `0`。 |
+| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串，映射为 `checked`。 |
+| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串。 |
+| `$elem` | 容器元素 ID，多个实例请使用不同值。 |
+| `$options` | 其余 `layui.tree.render` 选项，如 `showCheckbox`、`onlyIconControl`。 |
+
+```php
+echo $tree->getLayuiTree(0, [3], [4]);
+
+echo $tree->getLayuiTree(0, '', '', 'category-tree', [
+    'showCheckbox'    => true,
+    'onlyIconControl' => true,
+]);
+```
+
+### getLayuiTreeTable
+
+```php
+public function getLayuiTreeTable(
+    $myid,
+    $selectedids = '',
+    $disabledids = '',
+    $elem = 'layui-tree-table',
+    array $options = []
+): string
+```
+
+生成 layui [树表组件](https://layui.dev/docs/2/treeTable/) 的 `<table>` 容器及 `layui.treeTable.render` 初始化脚本。树表基于 `table` 组件，需要在 `$options` 中提供 `cols` 列配置。
+
+- 数据为嵌套数组，保留节点原始字段并附加 `children`
+- 其余选项（分页、工具栏、事件等）与 `table` 组件一致
+
+```php
+echo $tree->getLayuiTreeTable(0, '', '', 'category-table', [
+    'cols' => [[
+        ['field' => 'title', 'title' => '名称', 'minWidth' => 200],
+        ['field' => 'id', 'title' => 'ID', 'width' => 80],
+    ]],
+]);
+```
+
+### getLayuiDropdown
+
+```php
+public function getLayuiDropdown(
+    $myid,
+    $text = '下拉菜单',
+    $elem = 'layui-dropdown',
+    array $options = [],
+    $selectedids = '',
+    $disabledids = ''
+): string
+```
+
+生成 layui [下拉菜单](https://layui.dev/docs/2/dropdown/) 的触发按钮及 `layui.dropdown.render` 初始化脚本。
+
+- 含子级的节点默认输出 `type: 'group'`
+- 节点 `menu_type` 为 `parent` 时输出 `type: 'parent'`
+- 徽章写入节点的 `templet`，`url` / `href` 映射为 `href`，`target` 字段原样保留
+
+| 参数 | 说明 |
+| --- | --- |
+| `$myid` | 起始节点 ID，通常为 `0`。 |
+| `$text` | 触发按钮文字。 |
+| `$elem` | 触发元素 ID。 |
+| `$options` | 其余 `layui.dropdown.render` 选项，如 `trigger`、`align`。 |
+| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串。 |
+| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串。 |
+
+```php
+echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown');
+
+echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown', [
+    'trigger' => 'hover',
+]);
+```
+
+### getLayuiTimeline
+
+```php
+public function getLayuiTimeline(
+    array $data = [],
+    $title = 'title',
+    $content = 'content',
+    $icon = 'icon',
+    $wrapattr = 'class="layui-timeline"'
+): string
+```
+
+生成 layui [时间线](https://layui.dev/docs/2/timeline/) 的纯静态 HTML 结构。
+
+| 参数 | 说明 |
+| --- | --- |
+| `$data` | 时间线数据数组。 |
+| `$title` | 标题字段名，输出 `h3.layui-timeline-title`。 |
+| `$content` | 内容字段名，支持 HTML。 |
+| `$icon` | 图标字段名，值为 layui 图标类名，如 `layui-icon-face-smile`。 |
+| `$wrapattr` | 容器属性，默认 `class="layui-timeline"`。 |
+
+```php
+echo $tree->getLayuiTimeline([
+    ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
+    ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
+]);
+```
+
+输出结构：
+
+```html
+<div class="layui-timeline">
+  <div class="layui-timeline-item">
+    <i class="layui-icon layui-timeline-axis"></i>
+    <div class="layui-timeline-content layui-text">
+      <h3 class="layui-timeline-title">8月18日</h3>
+      <p>版本发布</p>
+    </div>
+  </div>
+</div>
+```
+
 ### getTreeSpecial
 
 ```php
@@ -225,5 +537,5 @@ public function getTreeList(array $data = [], ?string $field = null): array
 | `@childlist` | getTreeUl / getTreeMenu | 子级 HTML 列表。 |
 
 ::: warning 注意
-`getTreeMenu()` 使用 ThinkPHP 的 `url()` 助手函数生成链接，因此需要运行在 ThinkPHP 环境中。
+`getTreeMenu()` 使用 `think\facade\Route::buildUrl()` 生成链接，因此需要运行在 ThinkPHP 环境中。
 :::

@@ -14,13 +14,14 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
+- 支持生成 layui nav、menu、tree、treeTable、dropdown、timeline 组件结构
 - 可配置主键字段、父级字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 
 ## 环境要求
 
-- PHP >= 7.1
-- ThinkPHP 5.1 / 6.x / 8.x
+- PHP >= 8.4
+- ThinkPHP 8.1+
 
 ## 安装
 
@@ -55,7 +56,7 @@ CREATE TABLE `category` (
 $data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray();
 ```
 
-> ThinkPHP 6.x / 8.x 返回 Collection，使用 `toArray()` 转为数组；ThinkPHP 5.1 的 `select()` 已直接返回数组。
+> ThinkPHP 8.1 返回 Collection，使用 `toArray()` 转为数组。
 
 ## 快速开始
 
@@ -168,6 +169,12 @@ $tree->init(
 | `getTree(...)` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl(...)` | 生成树形 UL HTML | `string` |
 | `getTreeMenu(...)` | 生成后台菜单 HTML | `string` |
+| `getLayuiNav(...)` | 生成 layui 导航菜单 HTML | `string` |
+| `getLayuiMenu(...)` | 生成 layui 基础菜单 HTML | `string` |
+| `getLayuiTree(...)` | 生成 layui 树组件 HTML | `string` |
+| `getLayuiTreeTable(...)` | 生成 layui 树表组件 HTML | `string` |
+| `getLayuiDropdown(...)` | 生成 layui 下拉菜单 HTML | `string` |
+| `getLayuiTimeline(...)` | 生成 layui 时间线 HTML | `string` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
 | `getTreeList($data, $field)` | 将树形数组转换为二维数组 | `array` |
@@ -250,7 +257,113 @@ echo $tree->getTreeMenu(0, '<li class="@class">
 </li>');
 ```
 
-`@url` 会由 ThinkPHP 的 `url()` 助手函数解析，含子级时输出 `javascript:;`。更多占位符见 [API 参考](https://initearth.github.io/think-tree/guide/api.html#gettreemenu)。
+`@url` 会由 `think\facade\Route::buildUrl()` 解析，含子级时输出 `javascript:;`。更多占位符见 [API 参考](https://initearth.github.io/think-tree/guide/api.html#gettreemenu)。
+
+### Layui 导航
+
+`getLayuiNav()` 直接输出符合 layui nav 规范的完整结构。节点数据的 `url` 字段用于链接，`badge` 字段用于徽章（值为 `dot` 时输出小圆点）：
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index'],
+    ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => ''],
+    ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
+    ['id' => 4, 'pid' => 2, 'title' => '分类管理', 'url' => '/admin/category', 'badge' => 'dot'],
+];
+
+$tree = Tree::instance()->init($data);
+
+// 水平导航
+echo $tree->getLayuiNav(0, [3]);
+
+// 垂直导航（侧边栏）
+echo $tree->getLayuiNav(
+    0,
+    [3],    // 选中节点
+    [],     // 禁用节点
+    '<a href="@url">@name@badge</a>',
+    'ul',
+    'class="layui-nav layui-nav-tree layui-nav-side"'
+);
+```
+
+选中节点会追加 `layui-this`，其父级自动追加 `layui-nav-itemed` 展开；含子级的节点链接自动输出 `javascript:;`。渲染后按 layui 的用法调用 `layui.element.render('nav')` 即可。
+
+### Layui 基础菜单
+
+`getLayuiMenu()` 输出符合 [layui menu](https://layui.dev/docs/2/menu/) 规范的结构。含子级的节点默认渲染为纵向菜单组（`layui-menu-item-group`），可通过节点的 `menu_type` 字段设置为 `parent` 输出横向子菜单面板：
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index', 'badge' => 8],
+    ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => ''],
+    ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
+    ['id' => 4, 'pid' => 2, 'title' => '分类管理', 'url' => '/admin/category', 'badge' => 'dot'],
+    ['id' => 5, 'pid' => 0, 'title' => '系统设置', 'url' => '', 'menu_type' => 'parent'],
+    ['id' => 6, 'pid' => 5, 'title' => '站点配置', 'url' => '/admin/config'],
+];
+
+$tree = Tree::instance()->init($data);
+
+echo $tree->getLayuiMenu(0, [3]);
+```
+
+- 选中节点追加 `layui-menu-item-checked`
+- 含选中子级的菜单组自动追加 `layui-menu-item-down` 展开
+- 节点 `spread` 为真时默认展开菜单组
+- 节点 `allow_spread` 为 `false` 时输出 `isAllowSpread: false`，禁止展开收缩
+
+菜单建议放在 `layui-panel` 面板容器中，并按 layui menu 文档渲染。
+
+### Layui 树组件
+
+`getLayuiTree()` 输出容器 `<div>` 与 `layui.tree.render` 初始化脚本：
+
+```php
+echo $tree->getLayuiTree(0, [3], [4]);
+
+// 自定义元素 ID 及渲染选项
+echo $tree->getLayuiTree(0, '', '', 'category-tree', [
+    'showCheckbox'    => true,
+    'onlyIconControl' => true,
+]);
+```
+
+节点自动映射为 layui tree 所需的 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`。多个实例请传入不同的 `$elem`。
+
+### Layui 树表
+
+`getLayuiTreeTable()` 输出 `<table>` 与 `layui.treeTable.render` 初始化脚本，需在 `$options` 中提供 `cols`：
+
+```php
+echo $tree->getLayuiTreeTable(0, '', '', 'category-table', [
+    'cols' => [[
+        ['field' => 'title', 'title' => '名称', 'minWidth' => 200],
+        ['field' => 'id', 'title' => 'ID', 'width' => 80],
+    ]],
+]);
+```
+
+### Layui 下拉菜单
+
+`getLayuiDropdown()` 输出触发按钮与 `layui.dropdown.render` 初始化脚本：
+
+```php
+echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown');
+```
+
+含子级的节点自动输出 `group`，`menu_type` 为 `parent` 时输出 `parent`；徽章写入 `templet`，`url` 映射为 `href`。
+
+### Layui 时间线
+
+`getLayuiTimeline()` 输出纯静态时间线结构，默认读取 `title`、`content`、`icon` 字段，`content` 支持 HTML：
+
+```php
+echo $tree->getLayuiTimeline([
+    ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
+    ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
+]);
+```
 
 ## 文档
 
