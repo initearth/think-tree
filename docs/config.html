@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>配置 - think-tree</title>
+    <meta name="description" content="think-tree 配置文件 think-tree.php 的配置项说明。">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="header">
+    <button class="icon-btn menu-btn" id="menu-toggle" aria-label="打开导航">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+        </svg>
+    </button>
+    <a class="brand" href="index.html">
+        <span class="brand-logo">T</span>
+        <span>think-tree</span>
+    </a>
+    <span class="header-spacer"></span>
+    <div class="header-links">
+        <a href="index.html">文档</a>
+        <a href="api.html">API</a>
+        <a href="https://github.com/initearth/think-tree" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <button class="icon-btn" id="theme-toggle" aria-label="切换主题"></button>
+</header>
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="nav-group">
+            <p class="nav-group-title">开始</p>
+            <a class="nav-link" href="index.html">介绍与安装</a>
+            <div class="nav-sub">
+                <a class="nav-link" href="index.html#features">特性</a>
+                <a class="nav-link" href="index.html#install">安装</a>
+                <a class="nav-link" href="index.html#quick-start">快速开始</a>
+            </div>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">指南</p>
+            <a class="nav-link active" href="config.html">配置</a>
+            <a class="nav-link" href="api.html">API 参考</a>
+            <a class="nav-link" href="examples.html">示例</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="content">
+            <h1>配置</h1>
+            <p>包内提供了默认配置文件 <code>config/think-tree.php</code>。PHP 不会自动加载 vendor 目录中的配置文件，需要将其复制到项目的 <code>config/</code> 目录后生效。</p>
+
+            <h2 id="config-file">配置文件</h2>
+            <p>复制后的文件位于项目 <code>config/think-tree.php</code>，内容如下：</p>
+<pre><code>&lt;?php
+
+return [
+    // 父级字段名称
+    'pidname' =&gt; 'pid',
+
+    // 空格占位符
+    'nbsp'    =&gt; '&amp;nbsp;',
+
+    // 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
+    'icon'    =&gt; ['│', '├', '└'],
+];</code></pre>
+
+            <h2 id="options">配置项</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>配置项</th>
+                        <th>类型</th>
+                        <th>默认值</th>
+                        <th>说明</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td><code>pidname</code></td>
+                        <td>string</td>
+                        <td><code>pid</code></td>
+                        <td>父级字段名称，用于标识节点所属的上级节点。</td>
+                    </tr>
+                    <tr>
+                        <td><code>nbsp</code></td>
+                        <td>string</td>
+                        <td><code>&amp;nbsp;</code></td>
+                        <td>树形结构输出的空格占位符。</td>
+                    </tr>
+                    <tr>
+                        <td><code>icon</code></td>
+                        <td>array</td>
+                        <td><code>['│', '├', '└']</code></td>
+                        <td>树型结构修饰符号，依次为竖线、分支、末枝，可以替换为图片标签。</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="runtime">运行时配置</h2>
+            <p>配置文件的优先级低于实例化时传入的参数。可以在创建实例时直接覆盖：</p>
+<pre><code>use InitEarth\ThinkTree\Tree;
+
+$tree = new Tree([
+    'pidname' =&gt; 'parent_id',
+    'nbsp'    =&gt; '&amp;nbsp;&amp;nbsp;',
+]);</code></pre>
+            <p>也可以在 <code>init()</code> 方法中指定父级字段名与空格占位符：</p>
+<pre><code>$tree-&gt;init($data, 'parent_id', '&amp;nbsp;');</code></pre>
+
+            <div class="callout">
+                <p>如果使用 ThinkPHP 的依赖容器或单例，请通过 <code>Tree::instance($options)</code> 传入配置；<code>instance()</code> 只在首次调用时使用传入的参数。</p>
+            </div>
+        </div>
+
+        <footer class="footer">
+            MIT Licensed · <a href="https://github.com/initearth/think-tree" target="_blank" rel="noopener">initearth/think-tree</a>
+        </footer>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

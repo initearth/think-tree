@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 参考 - think-tree</title>
+    <meta name="description" content="think-tree 全部方法、参数与返回值说明。">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="header">
+    <button class="icon-btn menu-btn" id="menu-toggle" aria-label="打开导航">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+        </svg>
+    </button>
+    <a class="brand" href="index.html">
+        <span class="brand-logo">T</span>
+        <span>think-tree</span>
+    </a>
+    <span class="header-spacer"></span>
+    <div class="header-links">
+        <a href="index.html">文档</a>
+        <a href="api.html">API</a>
+        <a href="https://github.com/initearth/think-tree" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <button class="icon-btn" id="theme-toggle" aria-label="切换主题"></button>
+</header>
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="nav-group">
+            <p class="nav-group-title">开始</p>
+            <a class="nav-link" href="index.html">介绍与安装</a>
+            <div class="nav-sub">
+                <a class="nav-link" href="index.html#features">特性</a>
+                <a class="nav-link" href="index.html#install">安装</a>
+                <a class="nav-link" href="index.html#quick-start">快速开始</a>
+            </div>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">指南</p>
+            <a class="nav-link" href="config.html">配置</a>
+            <a class="nav-link active" href="api.html">API 参考</a>
+            <a class="nav-link" href="examples.html">示例</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="content">
+            <h1>API 参考</h1>
+            <p>所有方法均位于 <code>InitEarth\ThinkTree\Tree</code> 类中。除 <code>instance()</code> 为静态方法外，其余方法均需先初始化实例。</p>
+
+            <h2 id="overview">方法概览</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>方法</th>
+                        <th>说明</th>
+                        <th>返回</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr><td><code>instance()</code></td><td>获取单例实例</td><td>Tree</td></tr>
+                    <tr><td><code>init()</code></td><td>初始化树型数据</td><td>Tree</td></tr>
+                    <tr><td><code>getChild()</code></td><td>获取直属子级</td><td>array</td></tr>
+                    <tr><td><code>getChildren()</code></td><td>获取所有子孙节点</td><td>array</td></tr>
+                    <tr><td><code>getChildrenIds()</code></td><td>获取所有子孙节点 ID</td><td>array</td></tr>
+                    <tr><td><code>getParent()</code></td><td>获取直属父级</td><td>array</td></tr>
+                    <tr><td><code>getParents()</code></td><td>获取所有父级</td><td>array</td></tr>
+                    <tr><td><code>getParentsIds()</code></td><td>获取所有父级 ID</td><td>array</td></tr>
+                    <tr><td><code>getTree()</code></td><td>生成树形下拉框 HTML</td><td>string</td></tr>
+                    <tr><td><code>getTreeUl()</code></td><td>生成树形 UL HTML</td><td>string</td></tr>
+                    <tr><td><code>getTreeMenu()</code></td><td>生成后台菜单 HTML</td><td>string</td></tr>
+                    <tr><td><code>getTreeSpecial()</code></td><td>按禁用状态使用不同模板</td><td>string</td></tr>
+                    <tr><td><code>getTreeArray()</code></td><td>生成树形数组</td><td>array</td></tr>
+                    <tr><td><code>getTreeList()</code></td><td>树形数组转二维数组</td><td>array</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="init-methods">初始化</h2>
+
+            <div class="method">
+                <h3>instance</h3>
+                <span class="signature">public static function instance(array $options = []): Tree</span>
+                <p>获取类的单例实例。首次调用时传入的 <code>$options</code> 会用于构造实例，后续调用直接返回已有实例。</p>
+            </div>
+
+            <div class="method">
+                <h3>init</h3>
+                <span class="signature">public function init(array $arr = [], ?string $pidname = null, ?string $nbsp = null): Tree</span>
+                <p>设置二维数组数据，并可覆盖父级字段名与空格占位符。返回自身以支持链式调用。</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>参数</th><th>类型</th><th>说明</th></tr></thead>
+                        <tbody>
+                        <tr><td><code>$arr</code></td><td>array</td><td>包含 <code>id</code>、父级字段和业务字段的二维数组。</td></tr>
+                        <tr><td><code>$pidname</code></td><td>string|null</td><td>父级字段名称，默认为配置值。</td></tr>
+                        <tr><td><code>$nbsp</code></td><td>string|null</td><td>空格占位符，默认为配置值。</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <h2 id="query-methods">查询方法</h2>
+
+            <div class="method">
+                <h3>getChild</h3>
+                <span class="signature">public function getChild($myid): array</span>
+                <p>获取指定节点的直属子级，返回数组的键为子级 <code>id</code>。</p>
+            </div>
+
+            <div class="method">
+                <h3>getChildren</h3>
+                <span class="signature">public function getChildren($myid, bool $withself = false): array</span>
+                <p>递归获取指定节点的所有子孙节点，返回索引数组。<code>$withself</code> 为 <code>true</code> 时同时包含自身。</p>
+            </div>
+
+            <div class="method">
+                <h3>getChildrenIds</h3>
+                <span class="signature">public function getChildrenIds($myid, bool $withself = false): array</span>
+                <p>返回 <code>getChildren()</code> 结果中所有节点的 <code>id</code> 集合。</p>
+            </div>
+
+            <div class="method">
+                <h3>getParent</h3>
+                <span class="signature">public function getParent($myid): array</span>
+                <p>获取指定节点的直属父级，返回包含一个元素的数组；顶级节点返回空数组。</p>
+            </div>
+
+            <div class="method">
+                <h3>getParents</h3>
+                <span class="signature">public function getParents($myid, bool $withself = false): array</span>
+                <p>获取指定节点的所有父级，按从根节点到直属父级的顺序返回。<code>$withself</code> 为 <code>true</code> 时包含自身。</p>
+            </div>
+
+            <div class="method">
+                <h3>getParentsIds</h3>
+                <span class="signature">public function getParentsIds($myid, bool $withself = false): array</span>
+                <p>返回 <code>getParents()</code> 结果中所有节点的 <code>id</code> 集合。</p>
+            </div>
+
+            <h2 id="render-methods">渲染方法</h2>
+
+            <div class="method">
+                <h3>getTree</h3>
+                <span class="signature">public function getTree(
+    $myid,
+    string $itemtpl = "&lt;option value=@id @selected @disabled&gt;@spacer@name&lt;/option&gt;",
+    mixed $selectedids = '',
+    mixed $disabledids = '',
+    string $itemprefix = '',
+    string $toptpl = ''
+): string</span>
+                <p>生成树形下拉框 HTML。模板中的 <code>@字段名</code> 会被节点数据替换，另提供 <code>@selected</code>、<code>@disabled</code>、<code>@spacer</code> 占位符。</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>参数</th><th>说明</th></tr></thead>
+                        <tbody>
+                        <tr><td><code>$myid</code></td><td>起始节点 ID，通常为 <code>0</code> 表示从顶级开始。</td></tr>
+                        <tr><td><code>$itemtpl</code></td><td>每一项的 HTML 模板。</td></tr>
+                        <tr><td><code>$selectedids</code></td><td>选中的 ID，支持数组或逗号分隔字符串。</td></tr>
+                        <tr><td><code>$disabledids</code></td><td>禁用的 ID，支持数组或逗号分隔字符串。</td></tr>
+                        <tr><td><code>$itemprefix</code></td><td>缩进前缀，递归时自动处理。</td></tr>
+                        <tr><td><code>$toptpl</code></td><td>顶级栏目使用的模板，留空则统一使用 <code>$itemtpl</code>。</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="method">
+                <h3>getTreeUl</h3>
+                <span class="signature">public function getTreeUl(
+    $myid,
+    string $itemtpl,
+    mixed $selectedids = '',
+    mixed $disabledids = '',
+    string $wraptag = 'ul',
+    string $wrapattr = ''
+): string</span>
+                <p>生成嵌套的 UL 列表。模板中通过 <code>@childlist</code> 输出子级列表，其余 <code>@字段名</code> 会被节点数据替换。</p>
+            </div>
+
+            <div class="method">
+                <h3>getTreeMenu</h3>
+                <span class="signature">public function getTreeMenu(
+    $myid,
+    string $itemtpl,
+    mixed $selectedids = '',
+    mixed $disabledids = '',
+    string $wraptag = 'ul',
+    string $wrapattr = '',
+    int $deeplevel = 0
+): string</span>
+                <p>生成后台菜单 HTML。除节点字段外，还提供以下占位符：</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>占位符</th><th>说明</th></tr></thead>
+                        <tbody>
+                        <tr><td><code>@childlist</code></td><td>子级菜单 HTML。</td></tr>
+                        <tr><td><code>@url</code></td><td>节点 URL，存在子级时输出 <code>javascript:;</code>。</td></tr>
+                        <tr><td><code>@addtabs</code></td><td>追加 <code>ref=addtabs</code> 参数，无 URL 时为空。</td></tr>
+                        <tr><td><code>@caret</code></td><td>含子级且无 badge 时输出的展开图标。</td></tr>
+                        <tr><td><code>@badge</code></td><td>节点 <code>badge</code> 字段的值。</td></tr>
+                        <tr><td><code>@class</code></td><td>根据选中、禁用、含子级状态生成的 class。</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="method">
+                <h3>getTreeSpecial</h3>
+                <span class="signature">public function getTreeSpecial(
+    $myid,
+    string $itemtpl1,
+    string $itemtpl2,
+    mixed $selectedids = 0,
+    mixed $disabledids = 0,
+    string $itemprefix = ''
+): string</span>
+                <p>根据节点是否禁用，分别使用 <code>$itemtpl1</code>（正常）和 <code>$itemtpl2</code>（禁用）模板输出。</p>
+            </div>
+
+            <h2 id="array-methods">数组方法</h2>
+
+            <div class="method">
+                <h3>getTreeArray</h3>
+                <span class="signature">public function getTreeArray($myid, string $itemprefix = ''): array</span>
+                <p>生成树形数组。每个节点会附加 <code>spacer</code> 缩进前缀和 <code>childlist</code> 子级数组。</p>
+            </div>
+
+            <div class="method">
+                <h3>getTreeList</h3>
+                <span class="signature">public function getTreeList(array $data = [], string $field = 'name'): array</span>
+                <p>将 <code>getTreeArray()</code> 的嵌套结果展开为二维数组。<code>$field</code> 指定的字段会拼接 <code>spacer</code> 前缀，并附加 <code>haschild</code> 标记。</p>
+            </div>
+
+            <h2 id="placeholders">模板占位符</h2>
+            <p>渲染方法使用 <code>strtr()</code> 替换占位符，节点数组中的每个键都会生成对应的 <code>@键名</code>。例如节点包含 <code>name</code> 字段时，模板中可使用 <code>@name</code>。</p>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>占位符</th><th>可用方法</th><th>说明</th></tr></thead>
+                    <tbody>
+                    <tr><td><code>@id</code></td><td>全部渲染方法</td><td>节点 ID。</td></tr>
+                    <tr><td><code>@pid</code></td><td>全部渲染方法</td><td>父级 ID（字段名取决于 <code>pidname</code>）。</td></tr>
+                    <tr><td><code>@name</code></td><td>全部渲染方法</td><td>节点名称，实际取决于数据字段。</td></tr>
+                    <tr><td><code>@selected</code></td><td>getTree / getTreeUl</td><td>选中状态标记。</td></tr>
+                    <tr><td><code>@disabled</code></td><td>getTree / getTreeUl</td><td>禁用状态标记。</td></tr>
+                    <tr><td><code>@spacer</code></td><td>getTree / getTreeSpecial</td><td>树形缩进符号。</td></tr>
+                    <tr><td><code>@childlist</code></td><td>getTreeUl / getTreeMenu</td><td>子级 HTML 列表。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout">
+                <p><code>getTreeMenu()</code> 使用 ThinkPHP 的 <code>url()</code> 助手函数生成链接，因此需要运行在 ThinkPHP 环境中。</p>
+            </div>
+        </div>
+
+        <footer class="footer">
+            MIT Licensed · <a href="https://github.com/initearth/think-tree" target="_blank" rel="noopener">initearth/think-tree</a>
+        </footer>
+    </main>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>
