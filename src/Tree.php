@@ -39,16 +39,10 @@ class Tree
     public $arr = [];
 
     /**
-     * 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
-     * @var array
-     */
-    public $icon = ['│', '├', '└'];
-
-    /**
-     * 空格占位符
+     * 主键字段名称
      * @var string
      */
-    public $nbsp = '&nbsp;';
+    public $idname = 'id';
 
     /**
      * 父级字段名称
@@ -63,27 +57,33 @@ class Tree
     public $title = 'title';
 
     /**
-     * 是否只允许选择最终栏目（叶子节点）
-     * @var bool
-     */
-    public $onlyleaf = false;
-
-    /**
      * 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
      * @var string
      */
     public $leaf_field = '';
 
     /**
-     * 主键字段名称
+     * 是否只允许选择最终栏目（叶子节点）
+     * @var bool
+     */
+    public $onlyleaf = false;
+
+    /**
+     * 空格占位符
      * @var string
      */
-    public $idname = 'id';
+    public $nbsp = '&nbsp;';
+
+    /**
+     * 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
+     * @var array
+     */
+    public $icon = ['│', '├', '└'];
 
     /**
      * 构造函数
      *
-     * @param array $options 配置项，支持 idname、pidname、title、onlyleaf、leaf_field、nbsp、icon
+     * @param array $options 配置项，支持 idname、pidname、title、leaf_field、onlyleaf、nbsp、icon
      */
     public function __construct($options = [])
     {
@@ -97,7 +97,7 @@ class Tree
         $this->options = array_merge($this->options, $options);
 
         // 将配置项同步到实例属性
-        foreach (['idname', 'pidname', 'title', 'onlyleaf', 'leaf_field', 'nbsp', 'icon'] as $key) {
+        foreach (['idname', 'pidname', 'title', 'leaf_field', 'onlyleaf', 'nbsp', 'icon'] as $key) {
             if (isset($this->options[$key])) {
                 $this->{$key} = $this->options[$key];
             }
@@ -122,29 +122,47 @@ class Tree
     /**
      * 初始化树型数据
      *
-     * @param array       $arr     二维数组，例如：
-     *                             [
-     *                             1 => ['id' => '1', 'pid' => 0, 'title' => '一级栏目一'],
-     *                             2 => ['id' => '2', 'pid' => 0, 'title' => '一级栏目二'],
-     *                             3 => ['id' => '3', 'pid' => 1, 'title' => '二级栏目一'],
-     *                             ]
-     * @param string|null $pidname 父级字段名称
-     * @param string|null $nbsp    空格占位符
-     * @param string|null $idname  主键字段名称
+     * @param array       $arr        二维数组，例如：
+     *                                [
+     *                                1 => ['id' => '1', 'pid' => 0, 'title' => '一级栏目一', 'is_last' => 0],
+     *                                2 => ['id' => '2', 'pid' => 0, 'title' => '一级栏目二', 'is_last' => 0],
+     *                                3 => ['id' => '3', 'pid' => 1, 'title' => '二级栏目一', 'is_last' => 1],
+     *                                ]
+     * @param string|null $idname     主键字段名称
+     * @param string|null $pidname    父级字段名称
+     * @param string|null $title      名称字段名称
+     * @param string|null $leaf_field 最终栏目判断字段
+     * @param bool|null   $onlyleaf   是否只允许选择最终栏目
+     * @param string|null $nbsp       空格占位符
+     * @param array|null  $icon       树型结构修饰符号
      * @return $this
      */
-    public function init($arr = [], $pidname = null, $nbsp = null, $idname = null)
-    {
+    public function init(
+        $arr = [],
+        $idname = null,
+        $pidname = null,
+        $title = null,
+        $leaf_field = null,
+        $onlyleaf = null,
+        $nbsp = null,
+        $icon = null
+    ) {
         $this->arr = $arr;
 
-        if ($pidname !== null) {
-            $this->pidname = $pidname;
-        }
-        if ($nbsp !== null) {
-            $this->nbsp = $nbsp;
-        }
-        if ($idname !== null) {
-            $this->idname = $idname;
+        // 按配置顺序同步非空参数
+        $options = [
+            'idname'     => $idname,
+            'pidname'    => $pidname,
+            'title'      => $title,
+            'leaf_field' => $leaf_field,
+            'onlyleaf'   => $onlyleaf,
+            'nbsp'       => $nbsp,
+            'icon'       => $icon,
+        ];
+        foreach ($options as $key => $value) {
+            if ($value !== null) {
+                $this->{$key} = $value;
+            }
         }
 
         return $this;

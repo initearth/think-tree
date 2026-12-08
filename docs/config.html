@@ -65,11 +65,11 @@ return [
     // 名称字段名称，也可以是 name
     'title' =&gt; 'title',
 
-    // 是否只允许选择最终栏目（叶子节点）
-    'onlyleaf' =&gt; false,
-
     // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
     'leaf_field' =&gt; '',
+
+    // 是否只允许选择最终栏目（叶子节点）
+    'onlyleaf' =&gt; false,
 
     // 空格占位符
     'nbsp'    =&gt; '&amp;nbsp;',
@@ -109,16 +109,16 @@ return [
                         <td>名称字段名称，也可以是 <code>name</code>；模板中始终可以使用 <code>@name</code> 输出该字段。</td>
                     </tr>
                     <tr>
-                        <td><code>onlyleaf</code></td>
-                        <td>bool</td>
-                        <td><code>false</code></td>
-                        <td>是否只允许选择最终栏目（叶子节点）。设置为 <code>true</code> 时，包含子级的节点在树形下拉框中会输出 <code>disabled</code>。</td>
-                    </tr>
-                    <tr>
                         <td><code>leaf_field</code></td>
                         <td>string</td>
                         <td>空</td>
                         <td>最终栏目判断字段，如 <code>is_last</code>；留空时按是否存在子级判断，配置后优先读取该字段（字段值为真视为最终栏目）。</td>
+                    </tr>
+                    <tr>
+                        <td><code>onlyleaf</code></td>
+                        <td>bool</td>
+                        <td><code>false</code></td>
+                        <td>是否只允许选择最终栏目（叶子节点）。设置为 <code>true</code> 时，包含子级的节点在树形下拉框中会输出 <code>disabled</code>。</td>
                     </tr>
                     <tr>
                         <td><code>nbsp</code></td>
@@ -141,15 +141,24 @@ return [
 <pre><code>use InitEarth\ThinkTree\Tree;
 
 $tree = new Tree([
-    'idname'  =&gt; 'cid',
-    'pidname' =&gt; 'parent_id',
-    'title'   =&gt; 'name',
-    'onlyleaf' =&gt; true,
+    'idname'     =&gt; 'cid',
+    'pidname'    =&gt; 'parent_id',
+    'title'      =&gt; 'name',
     'leaf_field' =&gt; 'is_last',
-    'nbsp'    =&gt; '&amp;nbsp;&amp;nbsp;',
+    'onlyleaf'   =&gt; true,
+    'nbsp'       =&gt; '&amp;nbsp;&amp;nbsp;',
 ]);</code></pre>
-            <p>也可以在 <code>init()</code> 方法中指定父级字段名、空格占位符与主键字段名：</p>
-<pre><code>$tree-&gt;init($data, 'parent_id', '&amp;nbsp;', 'cid');</code></pre>
+            <p>也可以在 <code>init()</code> 方法中按顺序指定 <code>idname</code>、<code>pidname</code>、<code>title</code>、<code>leaf_field</code>、<code>onlyleaf</code>、<code>nbsp</code>、<code>icon</code>：</p>
+<pre><code>$tree-&gt;init(
+    $data,
+    'cid',           // idname 主键字段
+    'parent_id',     // pidname 父级字段
+    'name',          // title 名称字段
+    'is_last',       // leaf_field 最终栏目判断字段
+    true,            // onlyleaf 是否只允许选择最终栏目
+    '&amp;nbsp;',       // nbsp 空格占位符
+    ['│', '├', '└'] // icon 修饰符号
+);</code></pre>
 
             <div class="callout">
                 <p>如果使用 ThinkPHP 的依赖容器或单例，请通过 <code>Tree::instance($options)</code> 传入配置；<code>instance()</code> 只在首次调用时使用传入的参数。</p>

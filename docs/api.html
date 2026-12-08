@@ -90,16 +90,20 @@
 
             <div class="method">
                 <h3>init</h3>
-                <span class="signature">public function init(array $arr = [], ?string $pidname = null, ?string $nbsp = null, ?string $idname = null): Tree</span>
-                <p>设置二维数组数据，并可覆盖父级字段名与空格占位符。返回自身以支持链式调用。</p>
+                <span class="signature">public function init(array $arr = [], ?string $idname = null, ?string $pidname = null, ?string $title = null, ?string $leaf_field = null, ?bool $onlyleaf = null, ?string $nbsp = null, ?array $icon = null): Tree</span>
+                <p>设置二维数组数据，并可覆盖主键、父级、名称、最终栏目等配置。返回自身以支持链式调用。</p>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>参数</th><th>类型</th><th>说明</th></tr></thead>
                         <tbody>
-                        <tr><td><code>$arr</code></td><td>array</td><td>包含 <code>id</code>、父级字段和业务字段的二维数组。</td></tr>
-                        <tr><td><code>$pidname</code></td><td>string|null</td><td>父级字段名称，默认为配置值。</td></tr>
-                        <tr><td><code>$nbsp</code></td><td>string|null</td><td>空格占位符，默认为配置值。</td></tr>
+                        <tr><td><code>$arr</code></td><td>array</td><td>包含主键、父级字段和业务字段的二维数组。</td></tr>
                         <tr><td><code>$idname</code></td><td>string|null</td><td>主键字段名称，默认为配置值。</td></tr>
+                        <tr><td><code>$pidname</code></td><td>string|null</td><td>父级字段名称，默认为配置值。</td></tr>
+                        <tr><td><code>$title</code></td><td>string|null</td><td>名称字段名称，默认为配置值。</td></tr>
+                        <tr><td><code>$leaf_field</code></td><td>string|null</td><td>最终栏目判断字段，默认为配置值。</td></tr>
+                        <tr><td><code>$onlyleaf</code></td><td>bool|null</td><td>是否只允许选择最终栏目，默认为配置值。</td></tr>
+                        <tr><td><code>$nbsp</code></td><td>string|null</td><td>空格占位符，默认为配置值。</td></tr>
+                        <tr><td><code>$icon</code></td><td>array|null</td><td>树型结构修饰符号，默认为配置值。</td></tr>
                         </tbody>
                     </table>
                 </div>

@@ -27,6 +27,35 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 composer require initearth/think-tree
 ```
 
+## 数据表
+
+树型数据通常来自分类表，至少包含主键、父级字段和名称字段。以下是一个示例：
+
+```sql
+CREATE TABLE `category` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `pid` int unsigned NOT NULL DEFAULT 0 COMMENT '父级 ID，顶级为 0',
+  `title` varchar(100) NOT NULL DEFAULT '' COMMENT '栏目名称',
+  `is_last` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否最终栏目：1是 0否',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | int unsigned | 主键，对应 `idname` 配置 |
+| `pid` | int unsigned | 父级 ID，顶级为 `0`，对应 `pidname` 配置 |
+| `title` | varchar(100) | 栏目名称，对应 `title` 配置 |
+| `is_last` | tinyint(1) | 是否最终栏目，可选，配合 `leaf_field` 使用 |
+
+查询后可直接将二维数组传入 `init()`：
+
+```php
+$data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray();
+```
+
+> ThinkPHP 6.x / 8.x 返回 Collection，使用 `toArray()` 转为数组；ThinkPHP 5.1 的 `select()` 已直接返回数组。
+
 ## 快速开始
 
 ```php
@@ -74,11 +103,11 @@ return [
     // 名称字段名称，也可以是 name
     'title' => 'title',
 
-    // 是否只允许选择最终栏目（叶子节点）
-    'onlyleaf' => false,
-
     // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
     'leaf_field' => '',
+
+    // 是否只允许选择最终栏目（叶子节点）
+    'onlyleaf' => false,
 
     // 空格占位符
     'nbsp'    => '&nbsp;',
@@ -93,8 +122,8 @@ return [
 | `idname` | string | `id` | 主键字段名称，修改后模板占位符需对应改为 `@新字段名` |
 | `pidname` | string | `pid` | 父级字段名称 |
 | `title` | string | `title` | 名称字段名称，也可以是 `name` |
-| `onlyleaf` | bool | `false` | 是否只允许选择最终栏目（叶子节点），`true` 时包含子级的节点将输出 `disabled` |
 | `leaf_field` | string | 空 | 最终栏目判断字段，如 `is_last`；留空时按是否存在子级判断，配置后优先读取该字段 |
+| `onlyleaf` | bool | `false` | 是否只允许选择最终栏目（叶子节点），`true` 时包含子级的节点将输出 `disabled` |
 | `nbsp` | string | `&nbsp;` | 树形结构输出的空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 树型结构修饰符号，依次为竖线、分支、末枝 |
 
@@ -110,8 +139,17 @@ $tree = new Tree([
     'nbsp'    => '&nbsp;&nbsp;',
 ]);
 
-// 也可以在 init() 中指定父级字段、空格占位符与主键字段
-$tree->init($data, 'parent_id', '&nbsp;', 'cid');
+// 也可以在 init() 中按顺序补齐各配置项
+$tree->init(
+    $data,
+    'cid',           // idname 主键字段
+    'parent_id',     // pidname 父级字段
+    'name',          // title 名称字段
+    'is_last',       // leaf_field 最终栏目判断字段
+    true,            // onlyleaf 是否只允许选择最终栏目
+    '&nbsp;',        // nbsp 空格占位符
+    ['│', '├', '└'] // icon 修饰符号
+);
 ```
 
 ## 主要方法
@@ -119,7 +157,7 @@ $tree->init($data, 'parent_id', '&nbsp;', 'cid');
 | 方法 | 说明 | 返回 |
 | --- | --- | --- |
 | `instance($options)` | 获取单例实例 | `Tree` |
-| `init($arr, $pidname, $nbsp, $idname)` | 初始化树型数据 | `Tree` |
+| `init($arr, $idname, $pidname, $title, $leaf_field, $onlyleaf, $nbsp, $icon)` | 初始化树型数据 | `Tree` |
 | `getChild($myid)` | 获取直属子级，键为子级 ID | `array` |
 | `getChildren($myid, $withself)` | 获取所有子孙节点 | `array` |
 | `getChildrenIds($myid, $withself)` | 获取所有子孙节点 ID | `array` |

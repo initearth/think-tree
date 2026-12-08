@@ -14,11 +14,11 @@ return [
     // 名称字段名称，也可以是 name
     'title' => 'title',
 
-    // 是否只允许选择最终栏目（叶子节点）
-    'onlyleaf' => false,
-
     // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
     'leaf_field' => '',
+
+    // 是否只允许选择最终栏目（叶子节点）
+    'onlyleaf' => false,
 
     // 空格占位符
     'nbsp'    => '&nbsp;',
