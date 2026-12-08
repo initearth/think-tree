@@ -9,7 +9,7 @@
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu、timeline 循环结构及 tree、treeTable、dropdown 数据
+- 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
 - 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
 - 配置按 `default`、`layuinav`、`layuimenu` 等模块拆分
 - 可配置主键字段、父级字段、名称字段、空格占位符和修饰符号

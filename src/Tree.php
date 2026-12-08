@@ -5,7 +5,6 @@ namespace InitEarth\ThinkTree;
 use InitEarth\ThinkTree\Layui\LayuiDropdown;
 use InitEarth\ThinkTree\Layui\LayuiMenu;
 use InitEarth\ThinkTree\Layui\LayuiNav;
-use InitEarth\ThinkTree\Layui\LayuiTimeline;
 use InitEarth\ThinkTree\Layui\LayuiTree;
 use InitEarth\ThinkTree\Layui\LayuiTreeTable;
 use think\facade\Config;
@@ -109,7 +108,7 @@ class Tree
             $this->options = array_merge($this->config, $default);
 
             // 按模块读取 layui 组件配置
-            foreach (['nav' => 'layuinav', 'menu' => 'layuimenu', 'tree' => 'layuitree', 'tree_table' => 'layuitreetable', 'dropdown' => 'layuidropdown', 'timeline' => 'layuitimeline'] as $module => $key) {
+            foreach (['nav' => 'layuinav', 'menu' => 'layuimenu', 'tree' => 'layuitree', 'tree_table' => 'layuitreetable', 'dropdown' => 'layuidropdown'] as $module => $key) {
                 $this->layui[$module] = isset($config[$key]) ? $config[$key] : [];
             }
         }
@@ -128,7 +127,7 @@ class Tree
     /**
      * 获取 layui 模块配置
      *
-     * @param string      $module  模块名：nav、menu、tree、tree_table、dropdown、timeline
+     * @param string      $module  模块名：nav、menu、tree、tree_table、dropdown
      * @param string|null $key     配置键，为空时返回整个模块配置
      * @param mixed       $default 默认值
      * @return mixed
@@ -554,16 +553,6 @@ class Tree
     public function getLayuiDropdown($myid, $selectedids = '', $disabledids = '')
     {
         return (new LayuiDropdown($this))->render($myid, $selectedids, $disabledids);
-    }
-
-    /**
-     * 生成 layui 时间线 HTML
-     *
-     * @see LayuiTimeline::render()
-     */
-    public function getLayuiTimeline(array $data = [], $title = '', $content = '', $icon = '')
-    {
-        return (new LayuiTimeline($this))->render($data, $title, $content, $icon);
     }
 
     /**

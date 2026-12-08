@@ -24,7 +24,6 @@
 | `getLayuiTree()` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable()` | 生成 layui 树表组件数据 | `array` |
 | `getLayuiDropdown()` | 生成 layui 下拉菜单数据 | `array` |
-| `getLayuiTimeline()` | 生成 layui 时间线循环项 HTML | `string` |
 | `getTreeSpecial()` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray()` | 生成树形数组 | `array` |
 | `getTreeList()` | 树形数组转二维数组 | `array` |
@@ -84,7 +83,7 @@ public function init(
 public function getLayuiConfig($module, $key = null, $default = null)
 ```
 
-读取 layui 模块配置。`$module` 支持 `nav`、`menu`、`tree`、`tree_table`、`dropdown`、`timeline`；`$key` 为空时返回整个模块配置。
+读取 layui 模块配置。`$module` 支持 `nav`、`menu`、`tree`、`tree_table`、`dropdown`；`$key` 为空时返回整个模块配置。
 
 ```php
 $itemtpl = $tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
@@ -463,47 +462,6 @@ layui.dropdown.render({
     elem: '#category-dropdown',
     data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>
 });
-```
-
-### getLayuiTimeline
-
-```php
-public function getLayuiTimeline(
-    array $data = [],
-    $title = '',
-    $content = '',
-    $icon = ''
-): string
-```
-
-只输出 layui [时间线](https://layui.dev/docs/2/timeline/) 的循环项 `layui-timeline-item`，外层 `div.layui-timeline` 容器由调用方自行包裹。
-
-| 参数 | 说明 |
-| --- | --- |
-| `$data` | 时间线数据数组。 |
-| `$title` | 标题字段名，输出 `h3.layui-timeline-title`；默认读取配置 `layuitimeline.title`。 |
-| `$content` | 内容字段名，支持 HTML；默认读取配置 `layuitimeline.content`。 |
-| `$icon` | 图标字段名，值为 layui 图标类名；默认读取配置 `layuitimeline.icon`。 |
-
-```php
-<div class="layui-timeline">
-    <?= $tree->getLayuiTimeline([
-        ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
-        ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
-    ]) ?>
-</div>
-```
-
-输出结构：
-
-```html
-<div class="layui-timeline-item">
-  <i class="layui-icon layui-timeline-axis"></i>
-  <div class="layui-timeline-content layui-text">
-    <h3 class="layui-timeline-title">8月18日</h3>
-    <p>版本发布</p>
-  </div>
-</div>
 ```
 
 ### getTreeSpecial

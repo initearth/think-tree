@@ -507,38 +507,6 @@ layui.dropdown.render({
 - `menu_type = 'parent'` 的节点输出 `type: 'parent'`
 - 徽章自动写入 `templet`，`url` 映射为 `href`
 
-## Layui 时间线
-
-`getLayuiTimeline()` 只输出循环项 `layui-timeline-item`，外层时间线容器由调用方包裹：
-
-```php
-<div class="layui-timeline">
-    <?= $tree->getLayuiTimeline([
-        ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
-        ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
-    ]) ?>
-</div>
-```
-
-生成的循环项：
-
-```html
-<div class="layui-timeline-item">
-  <i class="layui-icon layui-timeline-axis"></i>
-  <div class="layui-timeline-content layui-text">
-    <h3 class="layui-timeline-title">8月18日</h3>
-    <p>版本发布</p>
-  </div>
-</div>
-<div class="layui-timeline-item">
-  <i class="layui-icon layui-timeline-axis layui-icon-face-smile"></i>
-  <div class="layui-timeline-content layui-text">
-    <h3 class="layui-timeline-title">8月16日</h3>
-    <p>组件更新</p>
-  </div>
-</div>
-```
-
 ## 树形数组
 
 `getTreeArray()` 返回嵌套数组，每个节点带有 `spacer` 与 `childlist`：

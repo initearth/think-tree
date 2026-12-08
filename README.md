@@ -14,7 +14,7 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu、timeline 循环结构及 tree、treeTable、dropdown 数据
+- 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
 - 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
 - 配置按 `default`、`layuinav`、`layuimenu` 等模块拆分
 - 可配置主键字段、父级字段、空格占位符和修饰符号
@@ -133,13 +133,6 @@ return [
     'layuidropdown' => [
         'children' => 'child',
     ],
-
-    // layui 时间线
-    'layuitimeline' => [
-        'title'   => 'title',
-        'content' => 'content',
-        'icon'    => 'icon',
-    ],
 ];
 ```
 
@@ -164,7 +157,6 @@ layui 模块配置：
 | `layuitree` | `children` | `children` | 树组件子级字段名 |
 | `layuitreetable` | `children` | `children` | 树表组件子级字段名 |
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名 |
-| `layuitimeline` | `title` / `content` / `icon` | `title` / `content` / `icon` | 时间线字段名 |
 
 运行时配置优先级高于配置文件（作用于 `default`）：
 
@@ -215,7 +207,6 @@ $tree->init(
 | `getLayuiTree(...)` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable(...)` | 生成 layui 树表组件数据 | `array` |
 | `getLayuiDropdown(...)` | 生成 layui 下拉菜单数据 | `array` |
-| `getLayuiTimeline(...)` | 生成 layui 时间线循环项 HTML | `string` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
 | `getTreeList($data, $field)` | 将树形数组转换为二维数组 | `array` |
@@ -429,19 +420,6 @@ layui.dropdown.render({
 ```
 
 含子级的节点自动输出 `group`，`menu_type` 为 `parent` 时输出 `parent`；徽章写入 `templet`，`url` 映射为 `href`。
-
-### Layui 时间线
-
-`getLayuiTimeline()` 只输出循环项 `layui-timeline-item`，外层容器由调用方包裹。默认读取 `title`、`content`、`icon` 字段，`content` 支持 HTML：
-
-```php
-<div class="layui-timeline">
-    <?= $tree->getLayuiTimeline([
-        ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
-        ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
-    ]) ?>
-</div>
-```
 
 ## 文档
 

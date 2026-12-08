@@ -58,16 +58,4 @@ return [
         // 子级字段名称
         'children' => 'child',
     ],
-
-    // layui 时间线
-    'layuitimeline' => [
-        // 标题字段名称
-        'title' => 'title',
-
-        // 内容字段名称
-        'content' => 'content',
-
-        // 图标字段名称
-        'icon' => 'icon',
-    ],
 ];

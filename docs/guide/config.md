@@ -45,13 +45,6 @@ return [
     'layuidropdown' => [
         'children' => 'child',
     ],
-
-    // layui 时间线
-    'layuitimeline' => [
-        'title'   => 'title',
-        'content' => 'content',
-        'icon'    => 'icon',
-    ],
 ];
 ```
 
@@ -76,7 +69,6 @@ return [
 | `layuitree` | `children` | `children` | 树组件子级字段名。 |
 | `layuitreetable` | `children` | `children` | 树表组件子级字段名。 |
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名。 |
-| `layuitimeline` | `title` / `content` / `icon` | `title` / `content` / `icon` | 时间线标题、内容、图标字段名。 |
 
 ::: tip 兼容说明
 仍兼容旧版扁平配置；当配置中不存在 `default` 键时，整个数组会作为 `default` 配置读取。

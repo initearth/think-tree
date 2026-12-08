@@ -20,7 +20,7 @@ features:
   - title: 无限级分类
     details: 基于 id / pid 字段构建任意层级的树型结构，不依赖数据库扩展。
   - title: 多种输出
-    details: 支持树形下拉框、UL 列表、后台菜单、layui nav/menu/timeline 循环结构及 tree/treeTable/dropdown 数据。
+    details: 支持树形下拉框、UL 列表、后台菜单、layui nav/menu 循环结构及 tree/treeTable/dropdown 数据。
   - title: 当前栏目高亮
     details: 自动读取当前请求 URL 中 id 的数值，输出选中与展开状态。
   - title: 灵活配置
