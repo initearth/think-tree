@@ -56,6 +56,9 @@
 <pre><code>&lt;?php
 
 return [
+    // 主键字段名称
+    'idname' =&gt; 'id',
+
     // 父级字段名称
     'pidname' =&gt; 'pid',
 
@@ -78,6 +81,12 @@ return [
                     </tr>
                     </thead>
                     <tbody>
+                    <tr>
+                        <td><code>idname</code></td>
+                        <td>string</td>
+                        <td><code>id</code></td>
+                        <td>主键字段名称，用于标识节点的唯一 ID；修改后模板占位符需相应改为 <code>@新字段名</code>。</td>
+                    </tr>
                     <tr>
                         <td><code>pidname</code></td>
                         <td>string</td>
@@ -105,6 +114,7 @@ return [
 <pre><code>use InitEarth\ThinkTree\Tree;
 
 $tree = new Tree([
+    'idname'  =&gt; 'cid',
     'pidname' =&gt; 'parent_id',
     'nbsp'    =&gt; '&amp;nbsp;&amp;nbsp;',
 ]);</code></pre>

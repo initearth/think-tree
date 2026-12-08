@@ -33,6 +33,12 @@ class Tree
 
     public $pidname = 'pid';
 
+    /**
+     * 主键字段名称
+     * @var string
+     */
+    public $idname = 'id';
+
     public function __construct($options = [])
     {
         if ($config = Config::get('think-tree')) {
@@ -40,6 +46,9 @@ class Tree
         }
         $this->options = array_merge($this->options, $options);
 
+        if (isset($this->options['idname'])) {
+            $this->idname = $this->options['idname'];
+        }
         if (isset($this->options['pidname'])) {
             $this->pidname = $this->options['pidname'];
         }
@@ -110,11 +119,11 @@ class Tree
     {
         $newarr = [];
         foreach ($this->arr as $value) {
-            if ( ! isset($value['id'])) {
+            if ( ! isset($value[$this->idname])) {
                 continue;
             }
             if ($value[$this->pidname] == $myid) {
-                $newarr[$value['id']] = $value;
+                $newarr[$value[$this->idname]] = $value;
             }
         }
 
@@ -133,13 +142,13 @@ class Tree
     {
         $newarr = [];
         foreach ($this->arr as $value) {
-            if ( ! isset($value['id'])) {
+            if ( ! isset($value[$this->idname])) {
                 continue;
             }
             if ($value[$this->pidname] == $myid) {
                 $newarr[] = $value;
-                $newarr   = array_merge($newarr, $this->getChildren($value['id']));
-            } elseif ($withself && $value['id'] == $myid) {
+                $newarr   = array_merge($newarr, $this->getChildren($value[$this->idname]));
+            } elseif ($withself && $value[$this->idname] == $myid) {
                 $newarr[] = $value;
             }
         }
@@ -160,7 +169,7 @@ class Tree
         $childrenlist = $this->getChildren($myid, $withself);
         $childrenids  = [];
         foreach ($childrenlist as $k => $v) {
-            $childrenids[] = $v['id'];
+            $childrenids[] = $v[$this->idname];
         }
 
         return $childrenids;
@@ -178,17 +187,17 @@ class Tree
         $pid    = 0;
         $newarr = [];
         foreach ($this->arr as $value) {
-            if ( ! isset($value['id'])) {
+            if ( ! isset($value[$this->idname])) {
                 continue;
             }
-            if ($value['id'] == $myid) {
+            if ($value[$this->idname] == $myid) {
                 $pid = $value[$this->pidname];
                 break;
             }
         }
         if ($pid) {
             foreach ($this->arr as $value) {
-                if ($value['id'] == $pid) {
+                if ($value[$this->idname] == $pid) {
                     $newarr[] = $value;
                     break;
                 }
@@ -211,10 +220,10 @@ class Tree
         $pid    = 0;
         $newarr = [];
         foreach ($this->arr as $value) {
-            if ( ! isset($value['id'])) {
+            if ( ! isset($value[$this->idname])) {
                 continue;
             }
-            if ($value['id'] == $myid) {
+            if ($value[$this->idname] == $myid) {
                 if ($withself) {
                     $newarr[] = $value;
                 }
@@ -243,7 +252,7 @@ class Tree
         $parentlist = $this->getParents($myid, $withself);
         $parentsids = [];
         foreach ($parentlist as $k => $v) {
-            $parentsids[] = $v['id'];
+            $parentsids[] = $v[$this->idname];
         }
 
         return $parentsids;
@@ -275,7 +284,7 @@ class Tree
         if ($childs) {
             $total = count($childs);
             foreach ($childs as $value) {
-                $id = $value['id'];
+                $id = $value[$this->idname];
                 $j  = $k = '';
                 if ($number == $total) {
                     $j .= $this->icon[2];
@@ -324,7 +333,7 @@ class Tree
         $childs = $this->getChild($myid);
         if ($childs) {
             foreach ($childs as $value) {
-                $id = $value['id'];
+                $id = $value[$this->idname];
                 unset($value['child']);
                 $selected  = $selectedids && in_array($id,
                     (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
@@ -370,7 +379,7 @@ class Tree
         $childs = $this->getChild($myid);
         if ($childs) {
             foreach ($childs as $value) {
-                $id = $value['id'];
+                $id = $value[$this->idname];
                 unset($value['child']);
                 $selected  = in_array($id,
                     (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
@@ -509,7 +518,7 @@ class Tree
             unset($v['childlist']);
             $v[$field]     = $v['spacer'].' '.$v[$field];
             $v['haschild'] = $childlist ? 1 : 0;
-            if ($v['id']) {
+            if ($v[$this->idname]) {
                 $arr[] = $v;
             }
             if ($childlist) {

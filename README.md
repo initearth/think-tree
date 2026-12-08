@@ -61,6 +61,9 @@ $list = $tree->getTreeArray(0);
 <?php
 
 return [
+    // 主键字段名称
+    'idname' => 'id',
+
     // 父级字段名称
     'pidname' => 'pid',
 
