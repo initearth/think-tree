@@ -389,6 +389,15 @@ layui.use('tree', function () {
 
 节点自动映射为 layui tree 所需的 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`。
 
+节点数据中的 `checked`、`disabled` 字段同样生效，并与 `$selectedids`、`$disabledids` 合并：
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '已选中栏目', 'checked' => true],
+    ['id' => 2, 'pid' => 0, 'title' => '禁用栏目', 'disabled' => true],
+];
+```
+
 ### Layui 树表
 
 `getLayuiTreeTable()` 只返回 layui treeTable 所需的嵌套节点数据，表格容器、`cols` 与 `treeTable.render` 脚本由调用方实现：

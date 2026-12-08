@@ -471,7 +471,14 @@ layui.use('tree', function () {
 </script>
 ```
 
-节点 `spread` / `checked` / `disabled` / `href` 会同步到数据中。
+节点 `spread` / `checked` / `disabled` / `href` 会同步到数据中。节点数据自带的 `checked`、`disabled` 字段会与 `$selectedids`、`$disabledids` 合并：
+
+```php
+$data = [
+    ['id' => 1, 'pid' => 0, 'title' => '已选中栏目', 'checked' => true],
+    ['id' => 2, 'pid' => 0, 'title' => '禁用栏目', 'disabled' => true],
+];
+```
 
 ## Layui 树表
 

@@ -161,10 +161,10 @@ abstract class Component
         foreach ($this->tree->getChild($myid) as $id => $item) {
             $subChildren = $this->tree->getChild($id);
             $hasChild = !empty($subChildren);
-            $isSelected = in_array($id, $selectedArr);
-            $isDisabled = in_array($id, $disabledArr);
-            $isOpen = $hasChild && $selectedArr
-                && array_intersect($this->tree->getChildrenIds($id, true), $selectedArr);
+            $isSelected = in_array($id, $selectedArr) || !empty($item['checked']);
+            $isDisabled = in_array($id, $disabledArr) || !empty($item['disabled']);
+            $isOpen = $hasChild && ($isSelected || ($selectedArr
+                && array_intersect($this->tree->getChildrenIds($id, true), $selectedArr)));
 
             $node = $item;
             $node['title'] = isset($item[$this->tree->title])

@@ -379,14 +379,15 @@ public function getLayuiTree(
 只构建 layui [树组件](https://layui.dev/docs/2/tree/) 所需的嵌套节点数据，容器与 `layui.tree.render` 脚本由调用方自行实现。
 
 - 节点自动映射 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`
-- `spread` 在节点本身设置或含选中子孙时为 `true`
+- 节点数据中的 `checked`、`disabled` 字段会被保留，并与 `$selectedids`、`$disabledids` 合并
+- `spread` 在节点本身设置、节点被选中或含选中子孙时为 `true`
 - 节点 `url` / `href` 经 `Route::buildUrl()` 解析后写入 `href`
 
 | 参数 | 说明 |
 | --- | --- |
 | `$myid` | 起始节点 ID，通常为 `0`。 |
-| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串，映射为 `checked`。 |
-| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串。 |
+| `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串，映射为 `checked`；与节点自身的 `checked` 字段合并。 |
+| `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串，映射为 `disabled`；与节点自身的 `disabled` 字段合并。 |
 
 ```php
 $data = $tree->getLayuiTree(0, [3], [4]);
