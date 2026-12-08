@@ -10,16 +10,17 @@ namespace InitEarth\ThinkTree\Layui;
 class LayuiTimeline extends Component
 {
     /**
-     * 渲染 layui 时间线
+     * 渲染 layui 时间线的循环项
      *
-     * @param array  $data     时间线数据
-     * @param string $title    标题字段名
-     * @param string $content  内容字段名，内容支持 HTML
-     * @param string $icon     图标字段名，值为 layui 图标类名
-     * @param string $wrapattr 容器属性
+     * 仅输出 layui-timeline-item 结构，外层时间线容器由调用方自行包裹。
+     *
+     * @param array  $data    时间线数据
+     * @param string $title   标题字段名
+     * @param string $content 内容字段名，内容支持 HTML
+     * @param string $icon    图标字段名，值为 layui 图标类名
      * @return string
      */
-    public function render(array $data = [], $title = 'title', $content = 'content', $icon = 'icon', $wrapattr = 'class="layui-timeline"')
+    public function render(array $data = [], $title = 'title', $content = 'content', $icon = 'icon')
     {
         if (!$data) {
             return '';
@@ -46,8 +47,6 @@ class LayuiTimeline extends Component
                 . $contentHtml . '</div>';
         }
 
-        $wrapattr = trim($wrapattr);
-
-        return '<div' . ($wrapattr === '' ? '' : ' ' . $wrapattr) . '>' . $html . '</div>';
+        return $html;
     }
 }

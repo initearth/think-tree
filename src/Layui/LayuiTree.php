@@ -3,39 +3,27 @@
 namespace InitEarth\ThinkTree\Layui;
 
 /**
- * layui 树组件渲染
+ * layui 树组件数据构建
  *
- * 输出容器 div 及 layui.tree.render 初始化脚本。
+ * 仅输出嵌套节点数据，容器与 layui.tree.render 脚本由调用方自行实现。
  */
 class LayuiTree extends Component
 {
     /**
-     * 渲染 layui 树组件
+     * 构建 layui 树组件所需的嵌套节点数据
      *
      * @param int|string $myid        起始节点 ID，通常为 0
      * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
      * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
-     * @param string     $elem        容器元素 ID
-     * @param array      $options     其余 layui.tree.render 选项
-     * @return string
+     * @return array
      */
-    public function render($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree', array $options = [])
+    public function render($myid, $selectedids = '', $disabledids = '')
     {
-        if (!$this->tree->getChild($myid)) {
-            return '';
-        }
-
-        $options = array_merge($options, [
-            'elem' => '#' . $elem,
-            'data' => $this->buildNodes(
-                $myid,
-                $this->selectedIds($selectedids),
-                $this->normalizeIds($disabledids),
-                'children'
-            ),
-        ]);
-
-        return '<div id="' . htmlspecialchars($elem, ENT_QUOTES, 'UTF-8') . '"></div>'
-            . $this->script('tree', 'render', $options);
+        return $this->buildNodes(
+            $myid,
+            $this->selectedIds($selectedids),
+            $this->normalizeIds($disabledids),
+            'children'
+        );
     }
 }

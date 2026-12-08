@@ -9,7 +9,7 @@
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu、tree、treeTable、dropdown、timeline 组件结构
+- 支持生成 layui nav、menu、timeline 循环结构及 tree、treeTable、dropdown 数据
 - 可配置主键字段、父级字段、名称字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 - 支持只允许选择最终栏目（叶子节点），可按子级结构或 `is_last` 字段判断

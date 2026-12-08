@@ -337,7 +337,7 @@ echo $tree->getTreeMenu(0, '<li class="@class">
 
 ## Layui 导航
 
-`getLayuiNav()` 直接输出符合 [layui nav](https://layui.dev/docs/2/nav/) 规范的完整 HTML 结构。节点数据的 `url` 字段用于链接，`badge` 字段用于徽章（值为 `dot` 时输出小圆点）。
+`getLayuiNav()` 只输出循环项 `<li>` / `<dd>`，外层导航容器由调用方包裹。节点数据的 `url` 字段用于链接，`badge` 字段用于徽章（值为 `dot` 时输出小圆点）。
 
 ```php
 $data = [
@@ -348,39 +348,34 @@ $data = [
 ];
 
 $tree = Tree::instance()->init($data);
+?>
 
-// 水平导航
-echo $tree->getLayuiNav(0, [3]);
+<ul class="layui-nav">
+    <?= $tree->getLayuiNav(0, [3]) ?>
+</ul>
 ```
 
-垂直导航（侧边栏）通过 `$wrapattr` 指定 `layui-nav-tree` 及可选的 `layui-nav-side`：
-
-```php
-echo $tree->getLayuiNav(
-    0,
-    [3],    // 选中节点
-    [4],    // 禁用节点
-    '<a href="@url">@name@badge</a>',
-    'ul',
-    'class="layui-nav layui-nav-tree layui-nav-side"'
-);
-```
-
-生成的 HTML 类似：
+垂直导航（侧边栏）直接在容器上追加 `layui-nav-tree`、`layui-nav-side`：
 
 ```html
-<ul class="layui-nav">
-  <li class="layui-nav-item"><a href="/admin/index">控制台</a></li>
-  <li class="layui-nav-item layui-nav-itemed">
-    <a href="javascript:;">内容管理</a>
-    <dl class="layui-nav-child">
-      <dd class="layui-this"><a href="/admin/article">文章管理</a></dd>
-      <dd class="layui-disabled">
-        <a href="javascript:;">分类管理<span class="layui-badge-dot"></span></a>
-      </dd>
-    </dl>
-  </li>
+<ul class="layui-nav layui-nav-tree layui-nav-side">
+    <?= $tree->getLayuiNav(0, [3], [4]) ?>
 </ul>
+```
+
+生成的循环项类似：
+
+```html
+<li class="layui-nav-item"><a href="/admin/index">控制台</a></li>
+<li class="layui-nav-item layui-nav-itemed">
+  <a href="javascript:;">内容管理</a>
+  <dl class="layui-nav-child">
+    <dd class="layui-this"><a href="/admin/article">文章管理</a></dd>
+    <dd class="layui-disabled">
+      <a href="javascript:;">分类管理<span class="layui-badge-dot"></span></a>
+    </dd>
+  </dl>
+</li>
 ```
 
 - 选中节点追加 `layui-this`，其所有父级自动追加 `layui-nav-itemed` 展开
@@ -391,7 +386,7 @@ echo $tree->getLayuiNav(
 
 ## Layui 基础菜单
 
-`getLayuiMenu()` 输出符合 [layui menu](https://layui.dev/docs/2/menu/) 规范的静态菜单结构。含子级的节点默认渲染为纵向菜单组，节点 `menu_type` 设为 `parent` 时渲染为横向子菜单面板。
+`getLayuiMenu()` 只输出循环项 `<li>`，外层菜单容器由调用方包裹。含子级的节点默认渲染为纵向菜单组，节点 `menu_type` 设为 `parent` 时渲染为横向子菜单面板。
 
 ```php
 $data = [
@@ -404,35 +399,38 @@ $data = [
 ];
 
 $tree = Tree::instance()->init($data);
+?>
 
-echo $tree->getLayuiMenu(0, [3]);
+<div class="layui-panel" style="width: 260px;">
+    <ul class="layui-menu">
+        <?= $tree->getLayuiMenu(0, [3]) ?>
+    </ul>
+</div>
 ```
 
-生成的 HTML 类似：
+生成的循环项类似：
 
 ```html
-<ul class="layui-menu">
-  <li lay-options="{id: 1}">
-    <div class="layui-menu-body-title">
-      <a href="/admin/index">控制台<span class="layui-badge">8</span></a>
-    </div>
-  </li>
-  <li class="layui-menu-item-group layui-menu-item-down" lay-options="{id: 2, type: 'group'}">
-    <div class="layui-menu-body-title">
-      <a href="javascript:;">内容管理</a><i class="layui-icon layui-icon-up"></i>
-    </div>
-    <ul>
-      <li class="layui-menu-item-checked" lay-options="{id: 3}">
-        <div class="layui-menu-body-title"><a href="/admin/article">文章管理</a></div>
-      </li>
-      <li lay-options="{id: 4}">
-        <div class="layui-menu-body-title">
-          <a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a>
-        </div>
-      </li>
-    </ul>
-  </li>
-</ul>
+<li lay-options="{id: 1}">
+  <div class="layui-menu-body-title">
+    <a href="/admin/index">控制台<span class="layui-badge">8</span></a>
+  </div>
+</li>
+<li class="layui-menu-item-group layui-menu-item-down" lay-options="{id: 2, type: 'group'}">
+  <div class="layui-menu-body-title">
+    <a href="javascript:;">内容管理</a><i class="layui-icon layui-icon-up"></i>
+  </div>
+  <ul>
+    <li class="layui-menu-item-checked" lay-options="{id: 3}">
+      <div class="layui-menu-body-title"><a href="/admin/article">文章管理</a></div>
+    </li>
+    <li lay-options="{id: 4}">
+      <div class="layui-menu-body-title">
+        <a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a>
+      </div>
+    </li>
+  </ul>
+</li>
 ```
 
 常用节点字段：
@@ -445,140 +443,98 @@ echo $tree->getLayuiMenu(0, [3]);
 | `spread` | 为真时默认展开纵向菜单组。 |
 | `allow_spread` | 为 `false` 时输出 `isAllowSpread: false`，禁止展开收缩。 |
 
-大尺寸或手风琴效果通过容器属性控制：
+大尺寸或手风琴效果直接加在容器上：
 
-```php
-// 大尺寸
-echo $tree->getLayuiMenu(0, '', '', '<a href="@url">@name@badge</a>', 'ul', 'class="layui-menu layui-menu-lg"');
-
-// 手风琴（2.8.18+）
-echo $tree->getLayuiMenu(0, '', '', '<a href="@url">@name@badge</a>', 'ul', 'class="layui-menu" lay-accordion');
+```html
+<ul class="layui-menu layui-menu-lg">...</ul>
+<ul class="layui-menu" lay-accordion>...</ul>
 ```
-
-基础菜单建议放在 `layui-panel` 面板容器中，并按 layui menu 文档通过 `dropdown` 组件渲染。
 
 ## Layui 树组件
 
-`getLayuiTree()` 输出容器 `<div>` 和 `layui.tree.render` 初始化脚本，节点自动映射为 layui tree 所需字段：
+`getLayuiTree()` 只返回 layui tree 所需的嵌套节点数据，节点自动映射为 layui tree 所需字段：
 
 ```php
-echo $tree->getLayuiTree(0, [3], [4]);
+$data = $tree->getLayuiTree(0, [3], [4]);
 ```
 
-生成的 HTML 类似：
-
 ```html
-<div id="layui-tree"></div>
+<div id="category-tree"></div>
 <script>
-layui.use("tree", function () {
+layui.use('tree', function () {
   layui.tree.render({
-    elem: "#layui-tree",
-    data: [
-      { title: "一级栏目一", id: 1, spread: false, checked: false, disabled: false },
-      {
-        title: "二级栏目一",
-        id: 3,
-        spread: true,
-        checked: true,
-        disabled: false,
-      },
-    ],
+    elem: '#category-tree',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>,
+    showCheckbox: true
   });
 });
 </script>
 ```
 
-可传入自定义容器 ID 和渲染选项：
-
-```php
-echo $tree->getLayuiTree(0, '', '', 'category-tree', [
-    'showCheckbox'    => true,
-    'onlyIconControl' => true,
-]);
-
-// 节点 spread / disabled / url 等字段会同步到数据中
-```
+节点 `spread` / `checked` / `disabled` / `href` 会同步到数据中。
 
 ## Layui 树表
 
-`getLayuiTreeTable()` 输出 `<table>` 容器和 `layui.treeTable.render` 初始化脚本，需提供 `cols`：
+`getLayuiTreeTable()` 只返回 layui treeTable 所需的嵌套节点数据，表格容器、`cols` 与初始化脚本由调用方实现：
 
 ```php
-echo $tree->getLayuiTreeTable(0, '', '', 'category-table', [
-    'cols' => [[
-        ['field' => 'title', 'title' => '名称', 'minWidth' => 200],
-        ['field' => 'id', 'title' => 'ID', 'width' => 80],
-    ]],
-]);
-```
+$data = $tree->getLayuiTreeTable(0);
 
-生成结构：
-
-```html
-<table class="layui-hide" id="category-table" lay-filter="category-table"></table>
-<script>
-layui.use("treeTable", function () {
-  layui.treeTable.render({
-    elem: "#category-table",
+layui.treeTable.render({
+    elem: '#category-table',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>,
     cols: [[
-      { field: "title", title: "名称", minWidth: 200 },
-      { field: "id", title: "ID", width: 80 },
-    ]],
-    data: [ /* 嵌套树数据 */ ],
-  });
+        {field: 'title', title: '名称', minWidth: 200},
+        {field: 'id', title: 'ID', width: 80}
+    ]]
 });
-</script>
 ```
-
-其余 `table` 组件选项（分页、工具栏、事件等）均可通过 `$options` 传入。
 
 ## Layui 下拉菜单
 
-`getLayuiDropdown()` 输出触发按钮和 `layui.dropdown.render` 初始化脚本：
+`getLayuiDropdown()` 只返回 layui dropdown 所需的嵌套节点数据，触发元素与初始化脚本由调用方实现：
 
 ```php
-echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown');
+$data = $tree->getLayuiDropdown(0);
+
+layui.dropdown.render({
+    elem: '#category-dropdown',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>
+});
 ```
 
 - 含子级的节点自动输出 `type: 'group'`
 - `menu_type = 'parent'` 的节点输出 `type: 'parent'`
 - 徽章自动写入 `templet`，`url` 映射为 `href`
 
-```php
-// 悬停触发
-echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown', [
-    'trigger' => 'hover',
-]);
-```
-
 ## Layui 时间线
 
-`getLayuiTimeline()` 输出纯静态时间线结构：
+`getLayuiTimeline()` 只输出循环项 `layui-timeline-item`，外层时间线容器由调用方包裹：
 
 ```php
-echo $tree->getLayuiTimeline([
-    ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
-    ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
-]);
+<div class="layui-timeline">
+    <?= $tree->getLayuiTimeline([
+        ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
+        ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
+    ]) ?>
+</div>
 ```
 
-生成的 HTML：
+生成的循环项：
 
 ```html
-<div class="layui-timeline">
-  <div class="layui-timeline-item">
-    <i class="layui-icon layui-timeline-axis"></i>
-    <div class="layui-timeline-content layui-text">
-      <h3 class="layui-timeline-title">8月18日</h3>
-      <p>版本发布</p>
-    </div>
+<div class="layui-timeline-item">
+  <i class="layui-icon layui-timeline-axis"></i>
+  <div class="layui-timeline-content layui-text">
+    <h3 class="layui-timeline-title">8月18日</h3>
+    <p>版本发布</p>
   </div>
-  <div class="layui-timeline-item">
-    <i class="layui-icon layui-timeline-axis layui-icon-face-smile"></i>
-    <div class="layui-timeline-content layui-text">
-      <h3 class="layui-timeline-title">8月16日</h3>
-      <p>组件更新</p>
-    </div>
+</div>
+<div class="layui-timeline-item">
+  <i class="layui-icon layui-timeline-axis layui-icon-face-smile"></i>
+  <div class="layui-timeline-content layui-text">
+    <h3 class="layui-timeline-title">8月16日</h3>
+    <p>组件更新</p>
   </div>
 </div>
 ```

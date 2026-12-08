@@ -10,14 +10,14 @@ namespace InitEarth\ThinkTree\Layui;
 class LayuiNav extends Component
 {
     /**
-     * 渲染 layui 导航菜单
+     * 渲染 layui 导航菜单的循环项
+     *
+     * 仅输出 li / dd 结构，外层导航容器由调用方自行包裹。
      *
      * @param int|string $myid        起始节点 ID，通常为 0
      * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
      * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
      * @param string     $itemtpl     菜单项模板
-     * @param string     $wraptag     导航容器标签
-     * @param string     $wrapattr    导航容器属性
      * @param int        $deeplevel   当前层级，递归时内部使用
      * @return string
      */
@@ -26,8 +26,6 @@ class LayuiNav extends Component
         $selectedids = '',
         $disabledids = '',
         $itemtpl = '<a href="@url">@name@badge</a>',
-        $wraptag = 'ul',
-        $wrapattr = 'class="layui-nav"',
         $deeplevel = 0
     ) {
         $html = '';
@@ -67,8 +65,6 @@ class LayuiNav extends Component
                 $selectedids,
                 $disabledids,
                 $itemtpl,
-                $wraptag,
-                $wrapattr,
                 $deeplevel + 1
             );
             $childList = $childHtml ? '<dl class="layui-nav-child">' . $childHtml . '</dl>' : '';
@@ -84,14 +80,6 @@ class LayuiNav extends Component
                 $classAttr = $class === '' ? '' : ' class="' . $class . '"';
                 $html .= '<dd' . $classAttr . '>' . $anchor . $childList . '</dd>';
             }
-        }
-
-        // 顶层输出导航容器
-        if ($deeplevel === 0) {
-            $wrapattr = trim($wrapattr);
-            $attr = $wrapattr === '' ? '' : ' ' . $wrapattr;
-
-            return '<' . $wraptag . $attr . '>' . $html . '</' . $wraptag . '>';
         }
 
         return $html;

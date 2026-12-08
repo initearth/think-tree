@@ -462,8 +462,6 @@ class Tree
         $selectedids = '',
         $disabledids = '',
         $itemtpl = '<a href="@url">@name@badge</a>',
-        $wraptag = 'ul',
-        $wrapattr = 'class="layui-nav"',
         $deeplevel = 0
     ) {
         return (new LayuiNav($this))->render(
@@ -471,8 +469,6 @@ class Tree
             $selectedids,
             $disabledids,
             $itemtpl,
-            $wraptag,
-            $wrapattr,
             $deeplevel
         );
     }
@@ -487,8 +483,6 @@ class Tree
         $selectedids = '',
         $disabledids = '',
         $itemtpl = '<a href="@url">@name@badge</a>',
-        $wraptag = 'ul',
-        $wrapattr = 'class="layui-menu"',
         $deeplevel = 0
     ) {
         return (new LayuiMenu($this))->render(
@@ -496,8 +490,6 @@ class Tree
             $selectedids,
             $disabledids,
             $itemtpl,
-            $wraptag,
-            $wrapattr,
             $deeplevel
         );
     }
@@ -507,9 +499,9 @@ class Tree
      *
      * @see LayuiTree::render()
      */
-    public function getLayuiTree($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree', array $options = [])
+    public function getLayuiTree($myid, $selectedids = '', $disabledids = '')
     {
-        return (new LayuiTree($this))->render($myid, $selectedids, $disabledids, $elem, $options);
+        return (new LayuiTree($this))->render($myid, $selectedids, $disabledids);
     }
 
     /**
@@ -517,9 +509,9 @@ class Tree
      *
      * @see LayuiTreeTable::render()
      */
-    public function getLayuiTreeTable($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree-table', array $options = [])
+    public function getLayuiTreeTable($myid, $selectedids = '', $disabledids = '')
     {
-        return (new LayuiTreeTable($this))->render($myid, $selectedids, $disabledids, $elem, $options);
+        return (new LayuiTreeTable($this))->render($myid, $selectedids, $disabledids);
     }
 
     /**
@@ -527,9 +519,9 @@ class Tree
      *
      * @see LayuiDropdown::render()
      */
-    public function getLayuiDropdown($myid, $text = '下拉菜单', $elem = 'layui-dropdown', array $options = [], $selectedids = '', $disabledids = '')
+    public function getLayuiDropdown($myid, $selectedids = '', $disabledids = '')
     {
-        return (new LayuiDropdown($this))->render($myid, $text, $elem, $options, $selectedids, $disabledids);
+        return (new LayuiDropdown($this))->render($myid, $selectedids, $disabledids);
     }
 
     /**
@@ -537,9 +529,9 @@ class Tree
      *
      * @see LayuiTimeline::render()
      */
-    public function getLayuiTimeline(array $data = [], $title = 'title', $content = 'content', $icon = 'icon', $wrapattr = 'class="layui-timeline"')
+    public function getLayuiTimeline(array $data = [], $title = 'title', $content = 'content', $icon = 'icon')
     {
-        return (new LayuiTimeline($this))->render($data, $title, $content, $icon, $wrapattr);
+        return (new LayuiTimeline($this))->render($data, $title, $content, $icon);
     }
 
     /**

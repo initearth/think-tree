@@ -3,41 +3,27 @@
 namespace InitEarth\ThinkTree\Layui;
 
 /**
- * layui 树表组件渲染
+ * layui 树表组件数据构建
  *
- * 输出 table 容器及 layui.treeTable.render 初始化脚本。
+ * 仅输出嵌套节点数据，表格容器与 layui.treeTable.render 脚本由调用方自行实现。
  */
 class LayuiTreeTable extends Component
 {
     /**
-     * 渲染 layui 树表组件
+     * 构建 layui 树表组件所需的嵌套节点数据
      *
      * @param int|string $myid        起始节点 ID，通常为 0
      * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
      * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
-     * @param string     $elem        表格元素 ID
-     * @param array      $options     其余 layui.treeTable.render 选项
-     * @return string
+     * @return array
      */
-    public function render($myid, $selectedids = '', $disabledids = '', $elem = 'layui-tree-table', array $options = [])
+    public function render($myid, $selectedids = '', $disabledids = '')
     {
-        if (!$this->tree->getChild($myid)) {
-            return '';
-        }
-
-        $options = array_merge($options, [
-            'elem' => '#' . $elem,
-            'data' => $this->buildNodes(
-                $myid,
-                $this->selectedIds($selectedids),
-                $this->normalizeIds($disabledids),
-                'children'
-            ),
-        ]);
-
-        $id = htmlspecialchars($elem, ENT_QUOTES, 'UTF-8');
-
-        return '<table class="layui-hide" id="' . $id . '" lay-filter="' . $id . '"></table>'
-            . $this->script('treeTable', 'render', $options);
+        return $this->buildNodes(
+            $myid,
+            $this->selectedIds($selectedids),
+            $this->normalizeIds($disabledids),
+            'children'
+        );
     }
 }

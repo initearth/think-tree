@@ -3,46 +3,29 @@
 namespace InitEarth\ThinkTree\Layui;
 
 /**
- * layui 下拉菜单渲染
+ * layui 下拉菜单数据构建
  *
- * 输出触发按钮及 layui.dropdown.render 初始化脚本。
+ * 仅输出嵌套节点数据，触发元素与 layui.dropdown.render 脚本由调用方自行实现。
  */
 class LayuiDropdown extends Component
 {
     /**
-     * 渲染 layui 下拉菜单
+     * 构建 layui 下拉菜单所需的嵌套节点数据
      *
      * @param int|string $myid        起始节点 ID，通常为 0
-     * @param string     $text        触发按钮文字
-     * @param string     $elem        触发元素 ID
-     * @param array      $options     其余 layui.dropdown.render 选项
      * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
      * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
-     * @return string
+     * @return array
      */
-    public function render($myid, $text = '下拉菜单', $elem = 'layui-dropdown', array $options = [], $selectedids = '', $disabledids = '')
+    public function render($myid, $selectedids = '', $disabledids = '')
     {
-        if (!$this->tree->getChild($myid)) {
-            return '';
-        }
-
-        $options = array_merge($options, [
-            'elem' => '#' . $elem,
-            'data' => $this->buildNodes(
-                $myid,
-                $this->selectedIds($selectedids),
-                $this->normalizeIds($disabledids),
-                'child',
-                true,
-                true
-            ),
-        ]);
-
-        $id = htmlspecialchars($elem, ENT_QUOTES, 'UTF-8');
-        $label = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-
-        return '<button type="button" class="layui-btn" id="' . $id . '">' . $label
-            . ' <i class="layui-icon layui-icon-down layui-font-12"></i></button>'
-            . $this->script('dropdown', 'render', $options);
+        return $this->buildNodes(
+            $myid,
+            $this->selectedIds($selectedids),
+            $this->normalizeIds($disabledids),
+            'child',
+            true,
+            true
+        );
     }
 }

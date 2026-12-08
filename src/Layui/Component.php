@@ -211,23 +211,4 @@ abstract class Component
 
         return $nodes;
     }
-
-    /**
-     * 生成 layui 组件初始化脚本
-     *
-     * @param string $module  模块名，如 tree、treeTable、dropdown
-     * @param string $method  渲染方法名
-     * @param array  $options 渲染配置
-     * @return string
-     */
-    protected function script($module, $method, array $options)
-    {
-        $json = json_encode(
-            $options,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-        );
-
-        return '<script>layui.use(' . json_encode($module) . ', function(){layui.'
-            . $module . '.' . $method . '(' . ($json ?: '{}') . ');});</script>';
-    }
 }

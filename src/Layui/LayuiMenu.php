@@ -10,14 +10,14 @@ namespace InitEarth\ThinkTree\Layui;
 class LayuiMenu extends Component
 {
     /**
-     * 渲染 layui 基础菜单
+     * 渲染 layui 基础菜单的循环项
+     *
+     * 仅输出 li 结构，外层菜单容器由调用方自行包裹。
      *
      * @param int|string $myid        起始节点 ID，通常为 0
      * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
      * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
      * @param string     $itemtpl     菜单标题模板
-     * @param string     $wraptag     菜单容器标签
-     * @param string     $wrapattr    菜单容器属性
      * @param int        $deeplevel   当前层级，递归时内部使用
      * @return string
      */
@@ -26,8 +26,6 @@ class LayuiMenu extends Component
         $selectedids = '',
         $disabledids = '',
         $itemtpl = '<a href="@url">@name@badge</a>',
-        $wraptag = 'ul',
-        $wrapattr = 'class="layui-menu"',
         $deeplevel = 0
     ) {
         $html = '';
@@ -105,8 +103,6 @@ class LayuiMenu extends Component
                 $selectedids,
                 $disabledids,
                 $itemtpl,
-                $wraptag,
-                $wrapattr,
                 $deeplevel + 1
             );
 
@@ -124,14 +120,6 @@ class LayuiMenu extends Component
 
             $title = '<div class="layui-menu-body-title">' . $anchor . $titleIcon . '</div>';
             $html .= '<li' . $attrs . '>' . $title . $childList . '</li>';
-        }
-
-        // 顶层输出菜单容器
-        if ($deeplevel === 0) {
-            $wrapattr = trim($wrapattr);
-            $attr = $wrapattr === '' ? '' : ' ' . $wrapattr;
-
-            return '<' . $wraptag . $attr . '>' . $html . '</' . $wraptag . '>';
         }
 
         return $html;

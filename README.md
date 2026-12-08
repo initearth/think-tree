@@ -14,7 +14,7 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu、tree、treeTable、dropdown、timeline 组件结构
+- 支持生成 layui nav、menu、timeline 循环结构及 tree、treeTable、dropdown 数据
 - 可配置主键字段、父级字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 
@@ -172,9 +172,9 @@ $tree->init(
 | `getTreeMenu(...)` | 生成后台菜单 HTML | `string` |
 | `getLayuiNav(...)` | 生成 layui 导航菜单 HTML | `string` |
 | `getLayuiMenu(...)` | 生成 layui 基础菜单 HTML | `string` |
-| `getLayuiTree(...)` | 生成 layui 树组件 HTML | `string` |
-| `getLayuiTreeTable(...)` | 生成 layui 树表组件 HTML | `string` |
-| `getLayuiDropdown(...)` | 生成 layui 下拉菜单 HTML | `string` |
+| `getLayuiTree(...)` | 生成 layui 树组件数据 | `array` |
+| `getLayuiTreeTable(...)` | 生成 layui 树表组件数据 | `array` |
+| `getLayuiDropdown(...)` | 生成 layui 下拉菜单数据 | `array` |
 | `getLayuiTimeline(...)` | 生成 layui 时间线 HTML | `string` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
@@ -278,7 +278,7 @@ echo $tree->getTreeMenu(0, '<li class="@class">
 
 ### Layui 导航
 
-`getLayuiNav()` 直接输出符合 layui nav 规范的完整结构。节点数据的 `url` 字段用于链接，`badge` 字段用于徽章（值为 `dot` 时输出小圆点）：
+`getLayuiNav()` 只输出循环项 `<li>` / `<dd>`，外层导航容器由调用方包裹。节点数据的 `url` 字段用于链接，`badge` 字段用于徽章（值为 `dot` 时输出小圆点）：
 
 ```php
 $data = [
@@ -289,26 +289,24 @@ $data = [
 ];
 
 $tree = Tree::instance()->init($data);
+?>
 
-// 水平导航
-echo $tree->getLayuiNav(0, [3]);
+<!-- 水平导航 -->
+<ul class="layui-nav">
+    <?= $tree->getLayuiNav(0, [3]) ?>
+</ul>
 
-// 垂直导航（侧边栏）
-echo $tree->getLayuiNav(
-    0,
-    [3],    // 选中节点
-    [],     // 禁用节点
-    '<a href="@url">@name@badge</a>',
-    'ul',
-    'class="layui-nav layui-nav-tree layui-nav-side"'
-);
+<!-- 垂直导航（侧边栏） -->
+<ul class="layui-nav layui-nav-tree layui-nav-side">
+    <?= $tree->getLayuiNav(0, [3]) ?>
+</ul>
 ```
 
 选中节点会追加 `layui-this`，其父级自动追加 `layui-nav-itemed` 展开；含子级的节点链接自动输出 `javascript:;`。渲染后按 layui 的用法调用 `layui.element.render('nav')` 即可。
 
 ### Layui 基础菜单
 
-`getLayuiMenu()` 输出符合 [layui menu](https://layui.dev/docs/2/menu/) 规范的结构。含子级的节点默认渲染为纵向菜单组（`layui-menu-item-group`），可通过节点的 `menu_type` 字段设置为 `parent` 输出横向子菜单面板：
+`getLayuiMenu()` 只输出循环项 `<li>`，外层菜单容器由调用方包裹。含子级的节点默认渲染为纵向菜单组（`layui-menu-item-group`），可通过节点的 `menu_type` 字段设置为 `parent` 输出横向子菜单面板：
 
 ```php
 $data = [
@@ -321,8 +319,13 @@ $data = [
 ];
 
 $tree = Tree::instance()->init($data);
+?>
 
-echo $tree->getLayuiMenu(0, [3]);
+<div class="layui-panel" style="width: 260px;">
+    <ul class="layui-menu">
+        <?= $tree->getLayuiMenu(0, [3]) ?>
+    </ul>
+</div>
 ```
 
 - 选中节点追加 `layui-menu-item-checked`
@@ -330,56 +333,74 @@ echo $tree->getLayuiMenu(0, [3]);
 - 节点 `spread` 为真时默认展开菜单组
 - 节点 `allow_spread` 为 `false` 时输出 `isAllowSpread: false`，禁止展开收缩
 
-菜单建议放在 `layui-panel` 面板容器中，并按 layui menu 文档渲染。
+大尺寸或手风琴效果直接加在容器上：`<ul class="layui-menu layui-menu-lg">`、`<ul class="layui-menu" lay-accordion>`。
 
 ### Layui 树组件
 
-`getLayuiTree()` 输出容器 `<div>` 与 `layui.tree.render` 初始化脚本：
+`getLayuiTree()` 只返回 layui tree 所需的嵌套节点数据，容器与 `tree.render` 脚本由调用方实现：
 
 ```php
-echo $tree->getLayuiTree(0, [3], [4]);
-
-// 自定义元素 ID 及渲染选项
-echo $tree->getLayuiTree(0, '', '', 'category-tree', [
-    'showCheckbox'    => true,
-    'onlyIconControl' => true,
-]);
+$data = $tree->getLayuiTree(0, [3], [4]);
 ```
 
-节点自动映射为 layui tree 所需的 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`。多个实例请传入不同的 `$elem`。
+```html
+<div id="category-tree"></div>
+<script>
+layui.use('tree', function () {
+  layui.tree.render({
+    elem: '#category-tree',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>,
+    showCheckbox: true
+  });
+});
+</script>
+```
+
+节点自动映射为 layui tree 所需的 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`。
 
 ### Layui 树表
 
-`getLayuiTreeTable()` 输出 `<table>` 与 `layui.treeTable.render` 初始化脚本，需在 `$options` 中提供 `cols`：
+`getLayuiTreeTable()` 只返回 layui treeTable 所需的嵌套节点数据，表格容器、`cols` 与 `treeTable.render` 脚本由调用方实现：
 
 ```php
-echo $tree->getLayuiTreeTable(0, '', '', 'category-table', [
-    'cols' => [[
-        ['field' => 'title', 'title' => '名称', 'minWidth' => 200],
-        ['field' => 'id', 'title' => 'ID', 'width' => 80],
-    ]],
-]);
+$data = $tree->getLayuiTreeTable(0);
+
+layui.treeTable.render({
+    elem: '#category-table',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>,
+    cols: [[
+        {field: 'title', title: '名称', minWidth: 200},
+        {field: 'id', title: 'ID', width: 80}
+    ]]
+});
 ```
 
 ### Layui 下拉菜单
 
-`getLayuiDropdown()` 输出触发按钮与 `layui.dropdown.render` 初始化脚本：
+`getLayuiDropdown()` 只返回 layui dropdown 所需的嵌套节点数据，触发元素与 `dropdown.render` 脚本由调用方实现：
 
 ```php
-echo $tree->getLayuiDropdown(0, '更多操作', 'category-dropdown');
+$data = $tree->getLayuiDropdown(0);
+
+layui.dropdown.render({
+    elem: '#category-dropdown',
+    data: <?= json_encode($data, JSON_UNESCAPED_UNICODE) ?>
+});
 ```
 
 含子级的节点自动输出 `group`，`menu_type` 为 `parent` 时输出 `parent`；徽章写入 `templet`，`url` 映射为 `href`。
 
 ### Layui 时间线
 
-`getLayuiTimeline()` 输出纯静态时间线结构，默认读取 `title`、`content`、`icon` 字段，`content` 支持 HTML：
+`getLayuiTimeline()` 只输出循环项 `layui-timeline-item`，外层容器由调用方包裹。默认读取 `title`、`content`、`icon` 字段，`content` 支持 HTML：
 
 ```php
-echo $tree->getLayuiTimeline([
-    ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
-    ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
-]);
+<div class="layui-timeline">
+    <?= $tree->getLayuiTimeline([
+        ['title' => '8月18日', 'content' => '<p>版本发布</p>'],
+        ['title' => '8月16日', 'content' => '<p>组件更新</p>', 'icon' => 'layui-icon-face-smile'],
+    ]) ?>
+</div>
 ```
 
 ## 文档
