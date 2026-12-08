@@ -44,6 +44,24 @@ abstract class Component
     }
 
     /**
+     * 获取选中的 ID 集合，并自动合并当前 URL 中的栏目 ID
+     *
+     * @param mixed $ids ID 集合
+     * @return array
+     */
+    protected function selectedIds($ids)
+    {
+        $ids = $this->normalizeIds($ids);
+        $current = $this->tree->getCurrentId();
+
+        if ($current !== null && !in_array($current, $ids)) {
+            $ids[] = $current;
+        }
+
+        return $ids;
+    }
+
+    /**
      * 解析菜单链接地址
      *
      * 含子级、被禁用或未配置 url 时返回占位链接；

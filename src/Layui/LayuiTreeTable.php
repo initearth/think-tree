@@ -29,7 +29,7 @@ class LayuiTreeTable extends Component
             'elem' => '#' . $elem,
             'data' => $this->buildNodes(
                 $myid,
-                $this->normalizeIds($selectedids),
+                $this->selectedIds($selectedids),
                 $this->normalizeIds($disabledids),
                 'children'
             ),

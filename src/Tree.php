@@ -9,6 +9,7 @@ use InitEarth\ThinkTree\Layui\LayuiTimeline;
 use InitEarth\ThinkTree\Layui\LayuiTree;
 use InitEarth\ThinkTree\Layui\LayuiTreeTable;
 use think\facade\Config;
+use think\facade\Request;
 use think\facade\Route;
 
 /**
@@ -356,6 +357,7 @@ class Tree
             return $html;
         }
 
+        $selectedids = $this->mergeCurrentId($selectedids);
         $total = count($children);
         foreach ($children as $item) {
             $id = $item[$this->idname];
@@ -426,6 +428,7 @@ class Tree
             return $html;
         }
 
+        $selectedids = $this->mergeCurrentId($selectedids);
         foreach ($children as $item) {
             $id = $item[$this->idname];
             unset($item['child']);
@@ -567,6 +570,7 @@ class Tree
             return $html;
         }
 
+        $selectedids = $this->mergeCurrentId($selectedids);
         foreach ($children as $item) {
             $id = $item[$this->idname];
             unset($item['child']);
@@ -628,6 +632,7 @@ class Tree
             return $html;
         }
 
+        $selectedids = $this->mergeCurrentId($selectedids);
         $total = count($children);
         foreach ($children as $id => $item) {
             // 计算当前节点的树形修饰符号
@@ -737,6 +742,41 @@ class Tree
         }
 
         return $list;
+    }
+
+    /**
+     * 从当前请求 URL 中获取栏目 ID
+     *
+     * 读取路由或查询参数中的 id，仅返回数值。
+     *
+     * @return int|null
+     */
+    public function getCurrentId()
+    {
+        $id = Request::param($this->idname);
+
+        return is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
+     * 将当前 URL 中的栏目 ID 合并到选中集合
+     *
+     * @param mixed $ids 选中的 ID，支持数组或逗号分隔字符串
+     * @return array|mixed
+     */
+    protected function mergeCurrentId($ids)
+    {
+        $current = $this->getCurrentId();
+        if ($current === null) {
+            return $ids;
+        }
+
+        $ids = $ids ? (is_array($ids) ? $ids : explode(',', $ids)) : [];
+        if (!in_array($current, $ids)) {
+            $ids[] = $current;
+        }
+
+        return $ids;
     }
 
     /**

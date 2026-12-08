@@ -14,6 +14,7 @@
 | `getParent()` | 获取直属父级 | `array` |
 | `getParents()` | 获取所有父级 | `array` |
 | `getParentsIds()` | 获取所有父级 ID | `array` |
+| `getCurrentId()` | 获取当前 URL 中的栏目 ID | `int|null` |
 | `getTree()` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl()` | 生成树形 UL HTML | `string` |
 | `getTreeMenu()` | 生成后台菜单 HTML | `string` |
@@ -26,6 +27,17 @@
 | `getTreeSpecial()` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray()` | 生成树形数组 | `array` |
 | `getTreeList()` | 树形数组转二维数组 | `array` |
+
+::: tip 当前栏目高亮
+所有涉及选中状态的方法会自动读取当前请求 URL 中 `id` 参数的数值，并合并到 `$selectedids`，无需手动传入当前栏目 ID。参数名取自配置项 `idname`（默认 `id`），支持路由参数或查询参数，仅数值参与匹配。
+
+```php
+// 当前 URL 为 /admin/category?id=3 时，id=3 的节点自动高亮
+echo $tree->getLayuiMenu(0);
+```
+
+涉及的方法：`getTree()`、`getTreeUl()`、`getTreeMenu()`、`getTreeSpecial()`、`getLayuiNav()`、`getLayuiMenu()`、`getLayuiTree()`、`getLayuiTreeTable()`、`getLayuiDropdown()`。
+:::
 
 ## 初始化
 

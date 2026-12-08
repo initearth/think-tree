@@ -37,7 +37,7 @@ class LayuiNav extends Component
             return $html;
         }
 
-        $selectedArr = $this->normalizeIds($selectedids);
+        $selectedArr = $this->selectedIds($selectedids);
         $disabledArr = $this->normalizeIds($disabledids);
 
         foreach ($children as $id => $item) {
