@@ -23,7 +23,7 @@ class LayuiTreeTable extends Component
             $myid,
             $this->selectedIds($selectedids),
             $this->normalizeIds($disabledids),
-            'children'
+            $this->tree->getLayuiConfig('tree_table', 'children', 'children')
         );
     }
 }

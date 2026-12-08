@@ -4,36 +4,58 @@
 
 ## 配置文件
 
-复制后的文件位于项目 `config/think-tree.php`，内容如下：
+复制后的文件位于项目 `config/think-tree.php`，按模块划分：
 
 ```php
 <?php
 
 return [
-    // 主键字段名称
-    'idname' => 'id',
+    // 全局默认配置
+    'default' => [
+        'idname'     => 'id',
+        'pidname'    => 'pid',
+        'title'      => 'title',
+        'leaf_field' => '',
+        'onlyleaf'   => false,
+        'nbsp'       => '&nbsp;',
+        'icon'       => ['│', '├', '└'],
+    ],
 
-    // 父级字段名称
-    'pidname' => 'pid',
+    // layui 导航菜单
+    'layuinav' => [
+        'itemtpl' => '<a href="@url">@name@badge</a>',
+    ],
 
-    // 名称字段名称，也可以是 name
-    'title' => 'title',
+    // layui 基础菜单
+    'layuimenu' => [
+        'itemtpl' => '<a href="@url">@name@badge</a>',
+    ],
 
-    // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
-    'leaf_field' => '',
+    // layui 树组件
+    'layuitree' => [
+        'children' => 'children',
+    ],
 
-    // 是否只允许选择最终栏目（叶子节点）
-    'onlyleaf' => false,
+    // layui 树表组件
+    'layuitreetable' => [
+        'children' => 'children',
+    ],
 
-    // 空格占位符
-    'nbsp' => '&nbsp;',
+    // layui 下拉菜单
+    'layuidropdown' => [
+        'children' => 'child',
+    ],
 
-    // 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
-    'icon' => ['│', '├', '└'],
+    // layui 时间线
+    'layuitimeline' => [
+        'title'   => 'title',
+        'content' => 'content',
+        'icon'    => 'icon',
+    ],
 ];
 ```
 
-## 配置项
+## default 配置项
 
 | 配置项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -44,6 +66,21 @@ return [
 | `onlyleaf` | bool | `false` | 是否只允许选择最终栏目（叶子节点）。设置为 `true` 时，包含子级的节点在树形下拉框中会输出 `disabled`。 |
 | `nbsp` | string | `&nbsp;` | 树形结构输出的空格占位符。 |
 | `icon` | array | `['│', '├', '└']` | 树型结构修饰符号，依次为竖线、分支、末枝，可以替换为图片标签。 |
+
+## layui 模块配置
+
+| 模块 | 配置项 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `layuinav` | `itemtpl` | `<a href="@url">@name@badge</a>` | 导航项模板。 |
+| `layuimenu` | `itemtpl` | `<a href="@url">@name@badge</a>` | 菜单标题模板。 |
+| `layuitree` | `children` | `children` | 树组件子级字段名。 |
+| `layuitreetable` | `children` | `children` | 树表组件子级字段名。 |
+| `layuidropdown` | `children` | `child` | 下拉菜单子级字段名。 |
+| `layuitimeline` | `title` / `content` / `icon` | `title` / `content` / `icon` | 时间线标题、内容、图标字段名。 |
+
+::: tip 兼容说明
+仍兼容旧版扁平配置；当配置中不存在 `default` 键时，整个数组会作为 `default` 配置读取。
+:::
 
 ## 运行时配置
 

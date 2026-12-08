@@ -41,6 +41,12 @@ class Tree
     public $options = [];
 
     /**
+     * layui 模块配置
+     * @var array
+     */
+    public $layui = [];
+
+    /**
      * 生成树型结构所需的二维数组
      * @var array
      */
@@ -98,7 +104,14 @@ class Tree
         // 读取配置文件中的默认配置
         $config = Config::get('think-tree');
         if ($config) {
-            $this->options = array_merge($this->config, $config);
+            // 兼容旧版扁平配置
+            $default = isset($config['default']) ? $config['default'] : $config;
+            $this->options = array_merge($this->config, $default);
+
+            // 按模块读取 layui 组件配置
+            foreach (['nav' => 'layuinav', 'menu' => 'layuimenu', 'tree' => 'layuitree', 'tree_table' => 'layuitreetable', 'dropdown' => 'layuidropdown', 'timeline' => 'layuitimeline'] as $module => $key) {
+                $this->layui[$module] = isset($config[$key]) ? $config[$key] : [];
+            }
         }
 
         // 实例化时传入的配置优先级更高
@@ -110,6 +123,25 @@ class Tree
                 $this->{$key} = $this->options[$key];
             }
         }
+    }
+
+    /**
+     * 获取 layui 模块配置
+     *
+     * @param string      $module  模块名：nav、menu、tree、tree_table、dropdown、timeline
+     * @param string|null $key     配置键，为空时返回整个模块配置
+     * @param mixed       $default 默认值
+     * @return mixed
+     */
+    public function getLayuiConfig($module, $key = null, $default = null)
+    {
+        $config = isset($this->layui[$module]) ? $this->layui[$module] : [];
+
+        if ($key === null) {
+            return $config;
+        }
+
+        return array_key_exists($key, $config) ? $config[$key] : $default;
     }
 
     /**
@@ -461,7 +493,7 @@ class Tree
         $myid,
         $selectedids = '',
         $disabledids = '',
-        $itemtpl = '<a href="@url">@name@badge</a>',
+        $itemtpl = '',
         $deeplevel = 0
     ) {
         return (new LayuiNav($this))->render(
@@ -482,7 +514,7 @@ class Tree
         $myid,
         $selectedids = '',
         $disabledids = '',
-        $itemtpl = '<a href="@url">@name@badge</a>',
+        $itemtpl = '',
         $deeplevel = 0
     ) {
         return (new LayuiMenu($this))->render(
@@ -529,7 +561,7 @@ class Tree
      *
      * @see LayuiTimeline::render()
      */
-    public function getLayuiTimeline(array $data = [], $title = 'title', $content = 'content', $icon = 'icon')
+    public function getLayuiTimeline(array $data = [], $title = '', $content = '', $icon = '')
     {
         return (new LayuiTimeline($this))->render($data, $title, $content, $icon);
     }

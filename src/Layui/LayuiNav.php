@@ -25,7 +25,7 @@ class LayuiNav extends Component
         $myid,
         $selectedids = '',
         $disabledids = '',
-        $itemtpl = '<a href="@url">@name@badge</a>',
+        $itemtpl = '',
         $deeplevel = 0
     ) {
         $html = '';
@@ -34,6 +34,10 @@ class LayuiNav extends Component
         if (!$children) {
             return $html;
         }
+
+        $itemtpl = $itemtpl !== ''
+            ? $itemtpl
+            : $this->tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
 
         $selectedArr = $this->selectedIds($selectedids);
         $disabledArr = $this->normalizeIds($disabledids);

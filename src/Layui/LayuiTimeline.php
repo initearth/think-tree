@@ -20,11 +20,15 @@ class LayuiTimeline extends Component
      * @param string $icon    图标字段名，值为 layui 图标类名
      * @return string
      */
-    public function render(array $data = [], $title = 'title', $content = 'content', $icon = 'icon')
+    public function render(array $data = [], $title = '', $content = '', $icon = '')
     {
         if (!$data) {
             return '';
         }
+
+        $title = $title !== '' ? $title : $this->tree->getLayuiConfig('timeline', 'title', 'title');
+        $content = $content !== '' ? $content : $this->tree->getLayuiConfig('timeline', 'content', 'content');
+        $icon = $icon !== '' ? $icon : $this->tree->getLayuiConfig('timeline', 'icon', 'icon');
 
         $html = '';
         foreach ($data as $item) {

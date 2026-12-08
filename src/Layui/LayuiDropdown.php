@@ -23,7 +23,7 @@ class LayuiDropdown extends Component
             $myid,
             $this->selectedIds($selectedids),
             $this->normalizeIds($disabledids),
-            'child',
+            $this->tree->getLayuiConfig('dropdown', 'children', 'child'),
             true,
             true
         );

@@ -15,6 +15,7 @@
 | `getParents()` | 获取所有父级 | `array` |
 | `getParentsIds()` | 获取所有父级 ID | `array` |
 | `getCurrentId()` | 获取当前 URL 中的栏目 ID | `int|null` |
+| `getLayuiConfig()` | 获取 layui 模块配置 | `mixed` |
 | `getTree()` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl()` | 生成树形 UL HTML | `string` |
 | `getTreeMenu()` | 生成后台菜单 HTML | `string` |
@@ -202,7 +203,7 @@ public function getLayuiNav(
     $myid,
     $selectedids = '',
     $disabledids = '',
-    $itemtpl = '<a href="@url">@name@badge</a>',
+    $itemtpl = '',
     $deeplevel = 0
 ): string
 ```
@@ -220,7 +221,7 @@ public function getLayuiNav(
 | `$myid` | 起始节点 ID，通常为 `0` 表示从顶级开始。 |
 | `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串。 |
 | `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串，输出 `layui-disabled`。 |
-| `$itemtpl` | 菜单项模板，默认 `<a href="@url">@name@badge</a>`。 |
+| `$itemtpl` | 菜单项模板，默认读取配置 `layuinav.itemtpl`。 |
 | `$deeplevel` | 当前层级，递归时内部使用。 |
 
 模板除节点字段对应的 `@字段名` 外，还提供以下占位符：
@@ -272,7 +273,7 @@ public function getLayuiMenu(
     $myid,
     $selectedids = '',
     $disabledids = '',
-    $itemtpl = '<a href="@url">@name@badge</a>',
+    $itemtpl = '',
     $deeplevel = 0
 ): string
 ```
@@ -292,7 +293,7 @@ public function getLayuiMenu(
 | `$myid` | 起始节点 ID，通常为 `0` 表示从顶级开始。 |
 | `$selectedids` | 选中的 ID，支持数组或逗号分隔字符串。 |
 | `$disabledids` | 禁用的 ID，支持数组或逗号分隔字符串，输出 `layui-disabled`。 |
-| `$itemtpl` | 菜单标题模板，默认 `<a href="@url">@name@badge</a>`。 |
+| `$itemtpl` | 菜单标题模板，默认读取配置 `layuimenu.itemtpl`。 |
 | `$deeplevel` | 当前层级，递归时内部使用。 |
 
 模板除节点字段对应的 `@字段名` 外，还提供 `@url`、`@badge`、`@selected`（值 `layui-menu-item-checked`）和 `@disabled`（值 `layui-disabled`）。
@@ -449,9 +450,9 @@ layui.dropdown.render({
 ```php
 public function getLayuiTimeline(
     array $data = [],
-    $title = 'title',
-    $content = 'content',
-    $icon = 'icon'
+    $title = '',
+    $content = '',
+    $icon = ''
 ): string
 ```
 
@@ -460,9 +461,9 @@ public function getLayuiTimeline(
 | 参数 | 说明 |
 | --- | --- |
 | `$data` | 时间线数据数组。 |
-| `$title` | 标题字段名，输出 `h3.layui-timeline-title`。 |
-| `$content` | 内容字段名，支持 HTML。 |
-| `$icon` | 图标字段名，值为 layui 图标类名，如 `layui-icon-face-smile`。 |
+| `$title` | 标题字段名，输出 `h3.layui-timeline-title`；默认读取配置 `layuitimeline.title`。 |
+| `$content` | 内容字段名，支持 HTML；默认读取配置 `layuitimeline.content`。 |
+| `$icon` | 图标字段名，值为 layui 图标类名；默认读取配置 `layuitimeline.icon`。 |
 
 ```php
 <div class="layui-timeline">

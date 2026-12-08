@@ -90,34 +90,58 @@ $list = $tree->getTreeList($treeData);
 
 ## 配置
 
-将包内 [config/think-tree.php](config/think-tree.php) 复制到项目的 `config/` 目录，即可通过 `Config::get('think-tree')` 读取默认配置：
+将包内 [config/think-tree.php](config/think-tree.php) 复制到项目的 `config/` 目录，配置按模块划分，通过 `Config::get('think-tree')` 读取：
 
 ```php
 <?php
 
 return [
-    // 主键字段名称
-    'idname' => 'id',
+    // 全局默认配置
+    'default' => [
+        'idname'     => 'id',
+        'pidname'    => 'pid',
+        'title'      => 'title',
+        'leaf_field' => '',
+        'onlyleaf'   => false,
+        'nbsp'       => '&nbsp;',
+        'icon'       => ['│', '├', '└'],
+    ],
 
-    // 父级字段名称
-    'pidname' => 'pid',
+    // layui 导航菜单
+    'layuinav' => [
+        'itemtpl' => '<a href="@url">@name@badge</a>',
+    ],
 
-    // 名称字段名称，也可以是 name
-    'title' => 'title',
+    // layui 基础菜单
+    'layuimenu' => [
+        'itemtpl' => '<a href="@url">@name@badge</a>',
+    ],
 
-    // 最终栏目判断字段，如 is_last；留空时按是否存在子级判断
-    'leaf_field' => '',
+    // layui 树组件
+    'layuitree' => [
+        'children' => 'children',
+    ],
 
-    // 是否只允许选择最终栏目（叶子节点）
-    'onlyleaf' => false,
+    // layui 树表组件
+    'layuitreetable' => [
+        'children' => 'children',
+    ],
 
-    // 空格占位符
-    'nbsp'    => '&nbsp;',
+    // layui 下拉菜单
+    'layuidropdown' => [
+        'children' => 'child',
+    ],
 
-    // 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
-    'icon'    => ['│', '├', '└'],
+    // layui 时间线
+    'layuitimeline' => [
+        'title'   => 'title',
+        'content' => 'content',
+        'icon'    => 'icon',
+    ],
 ];
 ```
+
+`default` 配置项：
 
 | 配置项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -129,7 +153,18 @@ return [
 | `nbsp` | string | `&nbsp;` | 树形结构输出的空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 树型结构修饰符号，依次为竖线、分支、末枝 |
 
-运行时配置优先级高于配置文件：
+layui 模块配置：
+
+| 模块 | 配置项 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `layuinav` | `itemtpl` | `<a href="@url">@name@badge</a>` | 导航项模板 |
+| `layuimenu` | `itemtpl` | `<a href="@url">@name@badge</a>` | 菜单标题模板 |
+| `layuitree` | `children` | `children` | 树组件子级字段名 |
+| `layuitreetable` | `children` | `children` | 树表组件子级字段名 |
+| `layuidropdown` | `children` | `child` | 下拉菜单子级字段名 |
+| `layuitimeline` | `title` / `content` / `icon` | `title` / `content` / `icon` | 时间线字段名 |
+
+运行时配置优先级高于配置文件（作用于 `default`）：
 
 ```php
 use InitEarth\ThinkTree\Tree;
@@ -154,6 +189,8 @@ $tree->init(
 );
 ```
 
+> 仍兼容旧版扁平配置，此时整个数组等价于 `default` 配置。
+
 ## 主要方法
 
 | 方法 | 说明 | 返回 |
@@ -167,6 +204,7 @@ $tree->init(
 | `getParents($myid, $withself)` | 获取所有父级，从根节点开始 | `array` |
 | `getParentsIds($myid, $withself)` | 获取所有父级 ID | `array` |
 | `getCurrentId()` | 获取当前 URL 中的栏目 ID | `int|null` |
+| `getLayuiConfig($module, $key, $default)` | 获取 layui 模块配置 | `mixed` |
 | `getTree(...)` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl(...)` | 生成树形 UL HTML | `string` |
 | `getTreeMenu(...)` | 生成后台菜单 HTML | `string` |
