@@ -133,6 +133,12 @@ return [
     'layuidropdown' => [
         'children' => 'child',
     ],
+
+    // layui 树形下拉
+    'layuiselect' => [
+        'itemtpl' => '<option value=@id @selected @disabled>@spacer@name</option>',
+        'leaf_field' => 'is_last',
+    ],
 ];
 ```
 
@@ -157,6 +163,7 @@ layui 模块配置：
 | `layuitree` | `children` | `children` | 树组件子级字段名 |
 | `layuitreetable` | `children` | `children` | 树表组件子级字段名 |
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名 |
+| `layuiselect` | `itemtpl` / `leaf_field` | `<option ...>` / `is_last` | 树形下拉模板与最终栏目字段名 |
 
 运行时配置优先级高于配置文件（作用于 `default`）：
 
@@ -206,6 +213,7 @@ $tree->init(
 | `getLayuiMenu(...)` | 生成 layui 基础菜单循环项 HTML | `string` |
 | `getLayuiTree(...)` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable(...)` | 生成 layui 树表组件数据 | `array` |
+| `getLayuiSelect(...)` | 生成带 is_last 选中规则的树形下拉 HTML | `string` |
 | `getLayuiDropdown(...)` | 生成 layui 下拉菜单数据 | `array` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
@@ -216,7 +224,20 @@ $tree->init(
 所有涉及选中状态的方法都会自动读取当前请求 URL 中 `id` 参数的数值，并合并到 `$selectedids`，无需手动传入当前栏目 ID：
 
 - `getTree()`、`getTreeUl()`、`getTreeMenu()`、`getTreeSpecial()`
-- `getLayuiNav()`、`getLayuiMenu()`、`getLayuiTree()`、`getLayuiTreeTable()`、`getLayuiDropdown()`
+- `getLayuiNav()`、`getLayuiMenu()`、`getLayuiTree()`、`getLayuiTreeTable()`、`getLayuiSelect()`、`getLayuiDropdown()`
+
+### Layui 树形下拉
+
+`getLayuiSelect()` 生成带层级缩进的 `<option>` HTML，并按当前操作自动套用 `is_last` 规则：`index` 禁用 `is_last = 0`（只能选最终栏目），`add`/`edit` 禁用 `is_last = 1`（只能选非最终栏目）。
+
+```php
+$tree = new Tree();
+$tree->init($rows);
+
+echo '<select name="pid">' . $tree->getLayuiSelect(0) . '</select>';
+```
+
+传第四个参数可显式指定场景：`'index'` 或 `'form'`。
 
 ```php
 // 当前 URL 为 /admin/category?id=3 时，id=3 的节点自动高亮

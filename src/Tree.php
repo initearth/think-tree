@@ -5,6 +5,7 @@ namespace InitEarth\ThinkTree;
 use InitEarth\ThinkTree\Layui\LayuiDropdown;
 use InitEarth\ThinkTree\Layui\LayuiMenu;
 use InitEarth\ThinkTree\Layui\LayuiNav;
+use InitEarth\ThinkTree\Layui\LayuiSelect;
 use InitEarth\ThinkTree\Layui\LayuiTree;
 use InitEarth\ThinkTree\Layui\LayuiTreeTable;
 use think\facade\Config;
@@ -108,7 +109,7 @@ class Tree
             $this->options = array_merge($this->config, $default);
 
             // 按模块读取 layui 组件配置
-            foreach (['nav' => 'layuinav', 'menu' => 'layuimenu', 'tree' => 'layuitree', 'tree_table' => 'layuitreetable', 'dropdown' => 'layuidropdown'] as $module => $key) {
+            foreach (['nav' => 'layuinav', 'menu' => 'layuimenu', 'tree' => 'layuitree', 'tree_table' => 'layuitreetable', 'dropdown' => 'layuidropdown', 'select' => 'layuiselect'] as $module => $key) {
                 $this->layui[$module] = isset($config[$key]) ? $config[$key] : [];
             }
         }
@@ -533,6 +534,16 @@ class Tree
     public function getLayuiTree($myid, $selectedids = '', $disabledids = '')
     {
         return (new LayuiTree($this))->render($myid, $selectedids, $disabledids);
+    }
+
+    /**
+     * 生成 layui 树形下拉 HTML（按当前操作自动套用 is_last 选中规则）
+     *
+     * @see LayuiSelect::render()
+     */
+    public function getLayuiSelect($myid, $selectedids = '', $disabledids = '', $scene = null)
+    {
+        return (new LayuiSelect($this))->render($myid, $selectedids, $disabledids, $scene);
     }
 
     /**

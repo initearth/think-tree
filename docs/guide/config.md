@@ -45,6 +45,12 @@ return [
     'layuidropdown' => [
         'children' => 'child',
     ],
+
+    // layui 树形下拉
+    'layuiselect' => [
+        'itemtpl' => '<option value=@id @selected @disabled>@spacer@name</option>',
+        'leaf_field' => 'is_last',
+    ],
 ];
 ```
 
@@ -69,6 +75,7 @@ return [
 | `layuitree` | `children` | `children` | 树组件子级字段名。 |
 | `layuitreetable` | `children` | `children` | 树表组件子级字段名。 |
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名。 |
+| `layuiselect` | `itemtpl` / `leaf_field` | `<option ...>` / `is_last` | 树形下拉模板与最终栏目字段名。`index` 禁用 `is_last=0`，`add/edit` 禁用 `is_last=1`。 |
 
 ::: tip 兼容说明
 仍兼容旧版扁平配置；当配置中不存在 `default` 键时，整个数组会作为 `default` 配置读取。

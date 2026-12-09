@@ -26,7 +26,7 @@ return [
         'nbsp' => '&nbsp;',
 
         // 树型结构修饰符号，依次为：竖线、分支、末枝，可以换成图片
-        'icon' => ['│', '├', '└'],
+        'icon' => ['│ ', '├ ', '└ '],
     ],
 
     // layui 导航菜单
@@ -57,5 +57,14 @@ return [
     'layuidropdown' => [
         // 子级字段名称
         'children' => 'child',
+    ],
+
+    // layui 树形下拉
+    'layuiselect' => [
+        // 条目模板
+        'itemtpl' => '<option value=@id @selected @disabled>@spacer@name</option>',
+
+        // 最终栏目字段名：index 禁用值为 0 的节点，add/edit 禁用值为 1 的节点
+        'leaf_field' => 'is_last',
     ],
 ];

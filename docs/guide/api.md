@@ -23,6 +23,7 @@
 | `getLayuiMenu()` | 生成 layui 基础菜单循环项 HTML | `string` |
 | `getLayuiTree()` | 生成 layui 树组件数据 | `array` |
 | `getLayuiTreeTable()` | 生成 layui 树表组件数据 | `array` |
+| `getLayuiSelect()` | 生成带 is_last 选中规则的树形下拉 HTML | `string` |
 | `getLayuiDropdown()` | 生成 layui 下拉菜单数据 | `array` |
 | `getTreeSpecial()` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray()` | 生成树形数组 | `array` |
@@ -432,6 +433,28 @@ layui.treeTable.render({
         {field: 'id', title: 'ID', width: 80}
     ]]
 });
+```
+
+### getLayuiSelect
+
+```php
+public function getLayuiSelect(
+    $myid,
+    $selectedids = '',
+    $disabledids = '',
+    $scene = null
+): string
+```
+
+生成带层级缩进的 `<option>` HTML，并按当前操作自动套用 `is_last` 选中规则：
+
+- `index`：禁用 `is_last = 0`，只允许选择最终栏目
+- `add` / `edit`：禁用 `is_last = 1`，只允许选择非最终栏目
+
+第四个参数可显式传 `'index'` 或 `'form'`，留空时从当前请求的 action 推断；CLI 环境按 `index` 处理。
+
+```php
+echo '<select name="pid">' . $tree->getLayuiSelect(0) . '</select>';
 ```
 
 ### getLayuiDropdown
