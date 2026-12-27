@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace InitEarth\ThinkTree\Layui;
 
+use BackedEnum;
+use Closure;
+use Initearth\ThinkResponse\http\JsonResponse;
 use InitEarth\ThinkTree\Support\Ids;
 use InitEarth\ThinkTree\Support\Template;
 use InitEarth\ThinkTree\Support\Url;
@@ -18,6 +21,84 @@ abstract class Component
 {
     public function __construct(protected readonly Tree $tree)
     {
+    }
+
+    /**
+     * 按输出模式分发：layui JSON 数据、layui HTML 结构或 think-response 统一响应。
+     *
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    protected function emit(
+        OutputMode|string $mode,
+        Closure $json,
+        Closure $html,
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array $headers = [],
+        array $options = []
+    ): array|string|JsonResponse {
+        $resolved = $mode instanceof OutputMode ? $mode : OutputMode::from($mode);
+
+        return match ($resolved) {
+            OutputMode::Json     => $json(),
+            OutputMode::Html     => $html(),
+            OutputMode::Response => $this->tree->toResponse()->success($json(), $message, $code, $headers, $options),
+        };
+    }
+
+    /**
+     * 构建安全的 HTML 属性字符串。
+     *
+     * @param array<string, string|int|float|bool|null> $attributes
+     */
+    protected function attrs(array $attributes): string
+    {
+        $html = '';
+        foreach ($attributes as $name => $value) {
+            if ($value === null || $value === false || $value === '') {
+                continue;
+            }
+            if ($value === true) {
+                $html .= ' ' . $name;
+                continue;
+            }
+            $escaped = htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $html   .= ' ' . $name . '="' . $escaped . '"';
+        }
+
+        return $html;
+    }
+
+    /**
+     * 生成组件容器 ID，优先使用模块配置项 id。
+     */
+    protected function elementId(string $module, int|string $myid): string
+    {
+        $custom = $this->tree->getLayuiConfig($module, 'id');
+        if (is_string($custom) && $custom !== '') {
+            return $custom;
+        }
+
+        return $module . '-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) $myid);
+    }
+
+    /**
+     * 生成 layui 组件渲染脚本，数据经 JSON_HEX 转义以安全嵌入 <script>。
+     *
+     * @param array<string, mixed> $options
+     */
+    protected function renderScript(string $module, string $elem, array $options = []): string
+    {
+        $config = ['elem' => '#' . ltrim($elem, '#')] + $options;
+        $json   = json_encode(
+            [$module => $config],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+
+        return '<script>layui.use(' . json_encode($module) . ', function(){ layui.'
+            . $module . '.render(' . ($json === false ? '{}' : $json) . '); });</script>';
     }
 
     /**

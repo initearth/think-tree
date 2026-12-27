@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace InitEarth\ThinkTree\Layui;
 
+use Initearth\ThinkResponse\http\JsonResponse;
 use InitEarth\ThinkTree\Support\Ids;
 
 /**
- * layui 导航菜单渲染。
+ * layui 导航菜单输出构建。
  *
  * 结构：ul.layui-nav > li.layui-nav-item > dl.layui-nav-child > dd
  */
 class LayuiNav extends Component
 {
     /**
-     * 渲染 layui 导航菜单的循环项，外层导航容器由调用方包裹。
+     * 构建 layui 导航菜单的三种输出。
      *
      * @param array<int|string, mixed>|string $selectedids
      * @param array<int|string, mixed>|string $disabledids
+     * @return array<int|string, mixed>|string|JsonResponse
      */
     public function render(
         int|string $myid,
@@ -25,7 +27,70 @@ class LayuiNav extends Component
         mixed $disabledids = '',
         string $itemtpl = '',
         int $deeplevel = 0,
-        array $visited = []
+        OutputMode|string $mode = OutputMode::Html
+    ): array|string|JsonResponse {
+        return $this->emit(
+            $mode,
+            fn (): array => $this->buildData($myid, $selectedids, $disabledids),
+            fn (): string => $this->buildHtml($myid, $selectedids, $disabledids, $itemtpl, $deeplevel)
+        );
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @return list<array<string, mixed>>
+     */
+    private function buildData(int|string $myid, mixed $selectedids, mixed $disabledids): array
+    {
+        return $this->buildNodes(
+            $myid,
+            $this->selectedIds($selectedids),
+            $this->normalizeIds($disabledids),
+            'children'
+        );
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     */
+    private function buildHtml(
+        int|string $myid,
+        mixed $selectedids,
+        mixed $disabledids,
+        string $itemtpl,
+        int $deeplevel
+    ): string {
+        $id      = $this->elementId('nav', $myid);
+        $classes = ['layui-nav'];
+        if ($this->tree->getLayuiConfig('nav', 'tree', false)) {
+            $classes[] = 'layui-nav-tree';
+        }
+
+        $attrs = $this->attrs([
+            'class'      => implode(' ', $classes),
+            'lay-filter' => $id,
+        ]);
+        $items = $this->renderItems($myid, $selectedids, $disabledids, $itemtpl, $deeplevel, []);
+        $script = '<script>layui.use("element", function(){ layui.element.render("nav", '
+            . json_encode($id) . '); });</script>';
+
+        return '<ul' . $attrs . '>' . $items . '</ul>' . $script;
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @param array<int|string, true>         $visited
+     */
+    private function renderItems(
+        int|string $myid,
+        mixed $selectedids,
+        mixed $disabledids,
+        string $itemtpl,
+        int $deeplevel,
+        array $visited
     ): string {
         $children = $this->tree->getChild($myid);
         if ($children === []) {
@@ -61,7 +126,7 @@ class LayuiNav extends Component
                 'disabled' => $isDisabled ? 'layui-disabled' : '',
             ])));
 
-            $childHtml = $this->render(
+            $childHtml = $this->renderItems(
                 $id,
                 $selectedSet,
                 $disabledSet,
@@ -78,7 +143,7 @@ class LayuiNav extends Component
                     . ($isOpen ? ' layui-nav-itemed' : '');
                 $html .= '<li class="' . $class . '">' . $anchor . $childList . '</li>';
             } else {
-                $class    = trim(($isSelected ? 'layui-this ' : '') . ($isDisabled ? 'layui-disabled' : ''));
+                $class     = trim(($isSelected ? 'layui-this ' : '') . ($isDisabled ? 'layui-disabled' : ''));
                 $classAttr = $class === '' ? '' : ' class="' . $class . '"';
                 $html     .= '<dd' . $classAttr . '>' . $anchor . $childList . '</dd>';
             }

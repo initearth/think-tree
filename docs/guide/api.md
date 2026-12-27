@@ -176,6 +176,26 @@ public function getCurrentId(): ?int
 
 ## 渲染方法
 
+### layui 组件输出模式
+
+`getLayuiNav()`、`getLayuiMenu()`、`getLayuiSelect()`、`getLayuiTree()`、`getLayuiTreeTable()`、`getLayuiDropdown()` 均通过最后一个参数 `$mode`（`InitEarth\ThinkTree\Layui\OutputMode|string`）支持三种输出：
+
+| 模式 | 返回值 | 说明 |
+| --- | --- | --- |
+| `OutputMode::Json` / `'json'` | `array` | 符合 layui 规范的数据结构（tree/treeTable/dropdown 为嵌套节点，select 为层级选项，nav/menu 为归一化节点） |
+| `OutputMode::Html` / `'html'` | `string` | 符合 layui 规范的完整 HTML（容器、循环项及必要的 `layui.use(...).render(...)` 脚本） |
+| `OutputMode::Response` / `'response'` | `Initearth\ThinkResponse\http\JsonResponse` | 经 think-response 渲染的统一响应，`data` 对应 JSON 结构 |
+
+各方法默认模式：`tree`、`treeTable`、`dropdown` 为 `Json`；`nav`、`menu`、`select` 为 `Html`。脚本内 JSON 使用 `JSON_HEX_*` 转义，防止节点内容破坏 `<script>` 标签。
+
+```php
+use InitEarth\ThinkTree\Layui\OutputMode;
+
+$data     = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
+$html     = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
+$response = $tree->getLayuiTree(0, [3], '', OutputMode::Response);
+```
+
 ### getTree
 
 ```php
@@ -250,11 +270,12 @@ public function getLayuiNav(
     $selectedids = '',
     $disabledids = '',
     $itemtpl = '',
-    $deeplevel = 0
-): string
+    $deeplevel = 0,
+    OutputMode|string $mode = OutputMode::Html
+): array|string|JsonResponse
 ```
 
-只输出 layui [导航菜单](https://layui.dev/docs/2/nav/) 的循环项 `<li>` / `<dd>`，外层 `ul.layui-nav` 容器由调用方自行包裹。
+输出 layui [导航菜单](https://layui.dev/docs/2/nav/) 的三种结构。默认输出完整 `<ul class="layui-nav">` 容器、循环项 `<li>` / `<dd>` 与 `element.render('nav')` 脚本；`OutputMode::Json` 返回归一化节点数组；`OutputMode::Response` 返回 think-response 统一响应（`data` 为 JSON 结构）。
 
 - 选中节点：`li` / `dd` 追加 `layui-this`
 - 含选中子孙的父级：`li` 追加 `layui-nav-itemed`（默认展开）
@@ -290,9 +311,7 @@ $data = [
 $tree = Tree::instance()->init($data);
 ?>
 
-<ul class="layui-nav">
-    <?= $tree->getLayuiNav(0, [3]) ?>
-</ul>
+<?= $tree->getLayuiNav(0, [3]) ?>
 ```
 
 输出示例：
@@ -320,11 +339,12 @@ public function getLayuiMenu(
     $selectedids = '',
     $disabledids = '',
     $itemtpl = '',
-    $deeplevel = 0
-): string
+    $deeplevel = 0,
+    OutputMode|string $mode = OutputMode::Html
+): array|string|JsonResponse
 ```
 
-只输出 layui [基础菜单](https://layui.dev/docs/2/menu/) 的循环项 `<li>`，外层 `ul.layui-menu` 容器由调用方自行包裹。
+输出 layui [基础菜单](https://layui.dev/docs/2/menu/) 的三种结构。默认输出完整 `<ul class="layui-menu">` 容器与循环项 `<li>`；`OutputMode::Json` 返回含 `type`、`templet`、`children` 的节点数组；`OutputMode::Response` 返回统一响应。
 
 - 含子级的节点默认渲染为纵向菜单组 `layui-menu-item-group`
 - 节点 `menu_type` 为 `parent` 时渲染为横向子菜单面板 `layui-menu-item-parent`
@@ -358,9 +378,7 @@ $tree = Tree::instance()->init($data);
 ?>
 
 <div class="layui-panel" style="width: 260px;">
-    <ul class="layui-menu">
-        <?= $tree->getLayuiMenu(0, [3]) ?>
-    </ul>
+    <?= $tree->getLayuiMenu(0, [3]) ?>
 </div>
 ```
 
@@ -399,11 +417,12 @@ $tree = Tree::instance()->init($data);
 public function getLayuiTree(
     int|string $myid,
     $selectedids = '',
-    $disabledids = ''
-): array
+    $disabledids = '',
+    OutputMode|string $mode = OutputMode::Json
+): array|string|JsonResponse
 ```
 
-只构建 layui [树组件](https://layui.dev/docs/2/tree/) 所需的嵌套节点数据，容器与 `layui.tree.render` 脚本由调用方自行实现。
+输出 layui [树组件](https://layui.dev/docs/2/tree/) 的三种结构。默认返回嵌套节点数组；`OutputMode::Html` 输出容器 `<div>` 与 `layui.tree.render` 脚本；`OutputMode::Response` 返回统一响应。
 
 - 节点自动映射 `title`、`id`、`children`、`spread`、`checked`、`disabled`、`href`
 - 节点数据中的 `checked`、`disabled` 字段会被保留，并与 `$selectedids`、`$disabledids` 合并
@@ -439,11 +458,12 @@ layui.use('tree', function () {
 public function getLayuiTreeTable(
     int|string $myid,
     $selectedids = '',
-    $disabledids = ''
-): array
+    $disabledids = '',
+    OutputMode|string $mode = OutputMode::Json
+): array|string|JsonResponse
 ```
 
-只构建 layui [树表组件](https://layui.dev/docs/2/treeTable/) 所需的嵌套节点数据，表格容器、`cols` 与 `layui.treeTable.render` 脚本由调用方自行实现。
+输出 layui [树表组件](https://layui.dev/docs/2/treeTable/) 的三种结构。默认返回嵌套节点数组；`OutputMode::Html` 输出 `<table>` 容器、默认 `cols` 与 `layui.treeTable.render` 脚本；`OutputMode::Response` 返回统一响应。
 
 - 数据为嵌套数组，保留节点原始字段并附加 `children`
 - 其余选项（分页、工具栏、事件等）与 `table` 组件一致
@@ -468,11 +488,12 @@ public function getLayuiSelect(
     int|string $myid,
     $selectedids = '',
     $disabledids = '',
-    $scene = null
-): string
+    $scene = null,
+    OutputMode|string $mode = OutputMode::Html
+): array|string|JsonResponse
 ```
 
-生成带层级缩进的 `<option>` HTML，并按当前操作自动套用 `is_last` 选中规则：
+输出树形下拉的三种结构，并按当前操作自动套用 `is_last` 选中规则。默认输出完整 `<select>` 与带缩进的 `<option>` HTML；`OutputMode::Json` 返回 `{value, title, selected, disabled, children}` 层级选项数组；`OutputMode::Response` 返回统一响应。
 
 - `index`：禁用 `is_last = 0`，只允许选择最终栏目
 - `add` / `edit`：禁用 `is_last = 1`，只允许选择非最终栏目
@@ -480,7 +501,7 @@ public function getLayuiSelect(
 第四个参数可显式传 `'index'` 或 `'form'`，留空时从当前请求的 action 推断；CLI 环境按 `index` 处理。
 
 ```php
-echo '<select name="pid">' . $tree->getLayuiSelect(0) . '</select>';
+echo $tree->getLayuiSelect(0); // 配置 select.name 后自动输出 name 属性
 ```
 
 ### getLayuiDropdown
@@ -489,11 +510,12 @@ echo '<select name="pid">' . $tree->getLayuiSelect(0) . '</select>';
 public function getLayuiDropdown(
     int|string $myid,
     $selectedids = '',
-    $disabledids = ''
-): array
+    $disabledids = '',
+    OutputMode|string $mode = OutputMode::Json
+): array|string|JsonResponse
 ```
 
-只构建 layui [下拉菜单](https://layui.dev/docs/2/dropdown/) 所需的嵌套节点数据，触发元素与 `layui.dropdown.render` 脚本由调用方自行实现。
+输出 layui [下拉菜单](https://layui.dev/docs/2/dropdown/) 的三种结构。默认返回嵌套节点数组；`OutputMode::Html` 输出触发按钮与 `layui.dropdown.render` 脚本；`OutputMode::Response` 返回统一响应。
 
 - 含子级的节点默认输出 `type: 'group'`
 - 节点 `menu_type` 为 `parent` 时输出 `type: 'parent'`

@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace InitEarth\ThinkTree\Layui;
 
+use Initearth\ThinkResponse\http\JsonResponse;
 use InitEarth\ThinkTree\Support\Ids;
 
 /**
- * layui 基础菜单渲染。
+ * layui 基础菜单输出构建。
  *
  * 结构：ul.layui-menu > li > div.layui-menu-body-title
  */
 class LayuiMenu extends Component
 {
     /**
-     * 渲染 layui 基础菜单的循环项，外层菜单容器由调用方包裹。
+     * 构建 layui 基础菜单的三种输出。
      *
      * @param array<int|string, mixed>|string $selectedids
      * @param array<int|string, mixed>|string $disabledids
+     * @return array<int|string, mixed>|string|JsonResponse
      */
     public function render(
         int|string $myid,
@@ -25,7 +27,74 @@ class LayuiMenu extends Component
         mixed $disabledids = '',
         string $itemtpl = '',
         int $deeplevel = 0,
-        array $visited = []
+        OutputMode|string $mode = OutputMode::Html
+    ): array|string|JsonResponse {
+        return $this->emit(
+            $mode,
+            fn (): array => $this->buildData($myid, $selectedids, $disabledids),
+            fn (): string => $this->buildHtml($myid, $selectedids, $disabledids, $itemtpl, $deeplevel)
+        );
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @return list<array<string, mixed>>
+     */
+    private function buildData(int|string $myid, mixed $selectedids, mixed $disabledids): array
+    {
+        return $this->buildNodes(
+            $myid,
+            $this->selectedIds($selectedids),
+            $this->normalizeIds($disabledids),
+            'children',
+            true,
+            true
+        );
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     */
+    private function buildHtml(
+        int|string $myid,
+        mixed $selectedids,
+        mixed $disabledids,
+        string $itemtpl,
+        int $deeplevel
+    ): string {
+        $id      = $this->elementId('menu', $myid);
+        $classes    = ['layui-menu'];
+        $extraAttrs = [];
+        if ($this->tree->getLayuiConfig('menu', 'size') === 'lg') {
+            $classes[] = 'layui-menu-lg';
+        }
+        if ($this->tree->getLayuiConfig('menu', 'accordion', false)) {
+            $extraAttrs['lay-accordion'] = true;
+        }
+
+        $attrs = $this->attrs([
+            'class'      => implode(' ', $classes),
+            'lay-filter' => $id,
+        ] + $extraAttrs);
+        $items = $this->renderItems($myid, $selectedids, $disabledids, $itemtpl, $deeplevel, []);
+
+        return '<ul' . $attrs . '>' . $items . '</ul><script>layui.use("dropdown");</script>';
+    }
+
+    /**
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @param array<int|string, true>         $visited
+     */
+    private function renderItems(
+        int|string $myid,
+        mixed $selectedids,
+        mixed $disabledids,
+        string $itemtpl,
+        int $deeplevel,
+        array $visited
     ): string {
         $children = $this->tree->getChild($myid);
         if ($children === []) {
@@ -98,7 +167,7 @@ class LayuiMenu extends Component
             $attrs = ($classes !== [] ? ' class="' . implode(' ', $classes) . '"' : '')
                 . ' lay-options="' . $this->encodeOptions($options) . '"';
 
-            $childHtml = $this->render(
+            $childHtml = $this->renderItems(
                 $id,
                 $selectedSet,
                 $disabledSet,

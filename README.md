@@ -14,7 +14,7 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 - 基于 `id` / `pid` 字段构建任意层级的树型结构，初始化时建立按父级索引，查询与渲染均为 O(1) 子节点定位
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
+- 六个 layui 组件（nav、menu、select、tree、treeTable、dropdown）均支持三种输出：layui JSON 结构、完整 layui HTML 结构、think-response 统一响应
 - 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
 - 内置 `initearth/think-response ^9.0` 统一响应封装，树数据、下拉选项与 layui 组件数据可直接输出统一 JSON 响应
 - ThinkPHP 8.1 原生服务自动合并配置，并提供不可变 `TreeConfig` 配置对象与容器注入
@@ -213,12 +213,12 @@ $tree->init(
 | `getTree(...)` | 生成树形下拉框 HTML | `string` |
 | `getTreeUl(...)` | 生成树形 UL HTML | `string` |
 | `getTreeMenu(...)` | 生成后台菜单 HTML | `string` |
-| `getLayuiNav(...)` | 生成 layui 导航菜单循环项 HTML | `string` |
-| `getLayuiMenu(...)` | 生成 layui 基础菜单循环项 HTML | `string` |
-| `getLayuiTree(...)` | 生成 layui 树组件数据 | `array` |
-| `getLayuiTreeTable(...)` | 生成 layui 树表组件数据 | `array` |
-| `getLayuiSelect(...)` | 生成带 is_last 选中规则的树形下拉 HTML | `string` |
-| `getLayuiDropdown(...)` | 生成 layui 下拉菜单数据 | `array` |
+| `getLayuiNav(...)` | layui 导航菜单三种输出 | `array\|string\|JsonResponse` |
+| `getLayuiMenu(...)` | layui 基础菜单三种输出 | `array\|string\|JsonResponse` |
+| `getLayuiTree(...)` | layui 树组件三种输出 | `array\|string\|JsonResponse` |
+| `getLayuiTreeTable(...)` | layui 树表组件三种输出 | `array\|string\|JsonResponse` |
+| `getLayuiSelect(...)` | 带 is_last 选中规则的树形下拉三种输出 | `array\|string\|JsonResponse` |
+| `getLayuiDropdown(...)` | layui 下拉菜单三种输出 | `array\|string\|JsonResponse` |
 | `getTreeSpecial(...)` | 按禁用状态使用不同模板生成 HTML | `string` |
 | `getTreeArray($myid)` | 生成带 `childlist` 的树形数组 | `array` |
 | `getTreeList($data, $field)` | 将树形数组转换为二维数组 | `array` |
@@ -271,6 +271,31 @@ return $response->success(['total' => count($data)]);  // 任意数据的统一�
 ```
 
 `tree()`、`list()`、`select()`、`layui()`、`success()` 均支持 `message`、`code`（`BackedEnum|int`）、`headers`、`options` 参数，原样透传给 `think-response`。
+
+### layui 组件三种输出
+
+所有 `getLayui*()` 方法最后一个参数为 `OutputMode|string $mode`：
+
+| 模式 | 返回值 | 说明 |
+| --- | --- | --- |
+| `OutputMode::Json`（`'json'`） | `array` | 符合 layui 规范的节点/选项 JSON 结构 |
+| `OutputMode::Html`（`'html'`） | `string` | 完整 layui HTML（容器、循环项及必要渲染脚本） |
+| `OutputMode::Response`（`'response'`） | `JsonResponse` | 经 think-response 渲染的统一响应，`data` 为 JSON 结构 |
+
+```php
+use InitEarth\ThinkTree\Layui\OutputMode;
+
+// 默认：tree/treeTable/dropdown 返回 JSON，nav/menu/select 返回完整 HTML
+$tree->getLayuiTree(0, [3]);
+$tree->getLayuiNav(0, [3]);
+
+// 显式切换三种输出
+$data = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
+$html = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
+$response = $tree->getLayuiTree(0, [3], '', OutputMode::Response);
+```
+
+`nav` / `menu` 的 HTML 为 `<ul class="layui-nav">` / `<ul class="layui-menu">` 容器加循环项；`select` 为 `<select>` 加 `<option>`；`tree`、`treeTable`、`dropdown` 为容器元素加 `layui.use(...).render(...)` 脚本，节点内容经 JSON_HEX 转义，可安全嵌入 `<script>`。
 
 ## 常用示例
 

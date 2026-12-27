@@ -352,12 +352,10 @@ $data = [
 $tree = Tree::instance()->init($data);
 ?>
 
-<ul class="layui-nav">
-    <?= $tree->getLayuiNav(0, [3]) ?>
-</ul>
+<?= $tree->getLayuiNav(0, [3]) ?>
 ```
 
-垂直导航（侧边栏）直接在容器上追加 `layui-nav-tree`、`layui-nav-side`：
+垂直导航（侧边栏）可在配置中启用 `layuinav.tree = true` 追加 `layui-nav-tree` 类，然后再补充 `layui-nav-side`：
 
 ```html
 <ul class="layui-nav layui-nav-tree layui-nav-side">
@@ -404,9 +402,7 @@ $tree = Tree::instance()->init($data);
 ?>
 
 <div class="layui-panel" style="width: 260px;">
-    <ul class="layui-menu">
-        <?= $tree->getLayuiMenu(0, [3]) ?>
-    </ul>
+    <?= $tree->getLayuiMenu(0, [3]) ?>
 </div>
 ```
 
@@ -606,3 +602,37 @@ public function layuiTree()
 ```
 
 `layui()` 支持 `tree`、`treeTable`、`dropdown`（返回节点数组）以及 `nav`、`menu`（返回 `['html' => ...]`）；非法组件名抛出 `InvalidArgumentException`。需要自定义响应数据时可调用 `success()`，各方法的 `message`、`code`、`headers`、`options` 参数均透传给 `think-response`。
+
+## layui 组件三种输出模式
+
+六个 `getLayui*()` 方法均可通过 `OutputMode` 指定输出形态：
+
+```php
+use InitEarth\ThinkTree\Layui\OutputMode;
+
+$tree = Tree::instance()->init($data);
+
+// 1. 符合 think-response 的统一响应（data 为 layui JSON 结构）
+return $tree->getLayuiTree(0, [3], '', OutputMode::Response);
+return $tree->getLayuiSelect(0, '', '', 'index', 'response');
+
+// 2. 符合 layui 规范的 JSON 结构
+$treeData = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
+$menuData = $tree->getLayuiMenu(0, [3], '', '', 0, 'json');
+
+// 3. 符合 layui 规范的完整 HTML 结构（容器 + 循环项 + 渲染脚本）
+$treeHtml = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
+$navHtml  = $tree->getLayuiNav(0, [3]);
+$selectHtml = $tree->getLayuiSelect(0, '', '', 'index');
+```
+
+| 组件 | `Json` | `Html` |
+| --- | --- | --- |
+| `getLayuiNav` | 归一化嵌套节点数组 | `<ul class="layui-nav">` + `<li>/<dd>` + `element.render('nav')` |
+| `getLayuiMenu` | 含 `type` / `templet` 的嵌套节点数组 | `<ul class="layui-menu">` + `<li>` |
+| `getLayuiSelect` | `{value, title, selected, disabled, children}` 层级选项 | `<select>` + `<option>` |
+| `getLayuiTree` | layui tree 节点数组 | `<div>` 容器 + `layui.tree.render()` |
+| `getLayuiTreeTable` | layui treeTable 节点数组 | `<table>` 容器 + `layui.treeTable.render()` |
+| `getLayuiDropdown` | layui dropdown 节点数组 | 触发 `<button>` + `layui.dropdown.render()` |
+
+HTML 模式中的容器 ID、`lay-filter`、按钮文本、表格列等可通过 `config/think-tree.php` 各模块配置覆盖；脚本内 JSON 使用 `JSON_HEX_*` 转义，避免节点内容破坏 `<script>`。

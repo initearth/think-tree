@@ -75,6 +75,17 @@ return [
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名。 |
 | `layuiselect` | `itemtpl` / `leaf_field` | `<option ...>` / `is_last` | 树形下拉模板与最终栏目字段名。`index` 禁用 `is_last=0`，`add/edit` 禁用 `is_last=1`。 |
 
+HTML 输出模式还可按模块配置容器与渲染参数（均为可选）：
+
+| 模块 | 可选配置项 | 说明 |
+| --- | --- | --- |
+| `layuinav` | `id`、`tree` | 容器 `lay-filter` / `id`；`tree=true` 时追加 `layui-nav-tree` 类。 |
+| `layuimenu` | `id`、`size`、`accordion` | `size='lg'` 追加 `layui-menu-lg`；`accordion=true` 输出 `lay-accordion`。 |
+| `layuitree` | `id`、`showCheckbox`、`showLine`、`accordion`、`onlyIconControl`、`isJump`、`edit` | 透传至 `layui.tree.render()`。 |
+| `layuitreetable` | `id`、`cols` | 透传至 `layui.treeTable.render()`，默认列为名称与 ID。 |
+| `layuidropdown` | `id`、`text` | 触发按钮文本，默认 `菜单`。 |
+| `layuiselect` | `id`、`name`、`class`、`filter` | `<select>` 容器属性。 |
+
 ## 配置对象与运行时配置
 
 `TreeConfig` 是不可变值对象：`TreeConfig::fromArray()` 从数组构建，`with()` 返回覆盖后的新实例。它已注册到 ThinkPHP 容器，可用于依赖注入：

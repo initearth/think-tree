@@ -362,6 +362,99 @@ test('unified response via think-response', static function (): void {
     }
 });
 
+test('three output modes for all six layui components', static function (): void {
+    Container::getInstance()->instance(
+        Initearth\ThinkResponse\Response::class,
+        new Initearth\ThinkResponse\Response()
+    );
+
+    try {
+        $tree = makeTree(['layuiselect' => ['name' => 'pid']]);
+
+        // LayuiNav
+        $navJson = $tree->getLayuiNav(0, [3], '', '', 0, InitEarth\ThinkTree\Layui\OutputMode::Json);
+        same(1, $navJson[0]['id']);
+        same('二级栏目一', $navJson[0]['children'][0]['title']);
+        $navHtml = $tree->getLayuiNav(0, [3], '', '', 0, 'html');
+        contains('<ul class="layui-nav" lay-filter="nav-0">', $navHtml);
+        contains('layui-nav-itemed', $navHtml);
+        contains('</ul><script>layui.use("element", function(){ layui.element.render("nav", "nav-0"); });</script>', $navHtml);
+        $navRes = $tree->getLayuiNav(0, [3], '', '', 0, 'response');
+        same(true, $navRes instanceof Initearth\ThinkResponse\http\JsonResponse);
+        same($navJson, $navRes->payload);
+
+        // LayuiMenu
+        $menuJson = $tree->getLayuiMenu(0, [3], '', '', 0, 'json');
+        same('group', $menuJson[0]['type']);
+        $menuHtml = $tree->getLayuiMenu(0, [3], '', '', 0, 'html');
+        contains('<ul class="layui-menu" lay-filter="menu-0">', $menuHtml);
+        contains('lay-options=', $menuHtml);
+        contains('</ul><script>layui.use("dropdown");</script>', $menuHtml);
+        $menuRes = $tree->getLayuiMenu(0, [3], '', '', 0, 'response');
+        same($menuJson, $menuRes->payload);
+
+        // LayuiTree
+        $treeJson = $tree->getLayuiTree(0, [3], '', 'json');
+        same(true, $treeJson[0]['children'][0]['checked']);
+        $treeHtml = $tree->getLayuiTree(0, [3], '', 'html');
+        contains('<div id="tree-0" class="layui-tree-container" lay-filter="tree-0"></div>', $treeHtml);
+        contains('layui.use("tree", function(){ layui.tree.render(', $treeHtml);
+        contains('"checked":true', $treeHtml);
+        $treeRes = $tree->getLayuiTree(0, [3], '', 'response');
+        same($treeJson, $treeRes->payload);
+
+        // LayuiTreeTable
+        $tableJson = $tree->getLayuiTreeTable(0, [3], '', 'json');
+        same(2, count($tableJson));
+        $tableHtml = $tree->getLayuiTreeTable(0, [3], '', 'html');
+        contains('<table id="tree_table-0" lay-filter="tree_table-0"></table>', $tableHtml);
+        contains('layui.use("treeTable", function(){ layui.treeTable.render(', $tableHtml);
+        contains('"cols":[{"field":"title"', $tableHtml);
+        $tableRes = $tree->getLayuiTreeTable(0, [3], '', 'response');
+        same($tableJson, $tableRes->payload);
+
+        // LayuiDropdown
+        $dropdownJson = $tree->getLayuiDropdown(0, [3], '', 'json');
+        same('group', $dropdownJson[0]['type']);
+        same('二级栏目一', $dropdownJson[0]['child'][0]['title']);
+        $dropdownHtml = $tree->getLayuiDropdown(0, [3], '', 'html');
+        contains('<button id="dropdown-0" type="button" class="layui-btn layui-btn-primary" lay-filter="dropdown-0">菜单</button>', $dropdownHtml);
+        contains('layui.use("dropdown", function(){ layui.dropdown.render(', $dropdownHtml);
+        $dropdownRes = $tree->getLayuiDropdown(0, [3], '', 'response');
+        same($dropdownJson, $dropdownRes->payload);
+
+        // LayuiSelect
+        $selectJson = $tree->getLayuiSelect(0, '', '', 'index', 'json');
+        same(true, $selectJson[0]['disabled']);
+        same(false, $selectJson[0]['children'][0]['disabled']);
+        same('二级栏目一', $selectJson[0]['children'][0]['title']);
+        $selectHtml = $tree->getLayuiSelect(0, '', '', 'index', 'html');
+        contains('<select name="pid" id="select-0">', $selectHtml);
+        contains('<option value=1  disabled>', $selectHtml);
+        contains('</select>', $selectHtml);
+        $selectRes = $tree->getLayuiSelect(0, '', '', 'index', 'response');
+        same($selectJson, $selectRes->payload);
+
+        try {
+            $tree->getLayuiTree(0, '', '', 'unknown');
+            throw new RuntimeException('expected ValueError for unknown output mode');
+        } catch (ValueError) {
+            // 非法输出模式应报错
+        }
+    } finally {
+        Container::reset();
+    }
+});
+
+test('layui html scripts escape dangerous node content', static function (): void {
+    $tree = (new Tree())->init([
+        ['id' => 1, 'pid' => 0, 'title' => '</script><img src=x onerror=alert(1)>', 'url' => '/admin/index'],
+    ]);
+    $html = $tree->getLayuiTree(0, '', '', 'html');
+    notContains('</script><img', $html);
+    contains('\\u003C/script\\u003E', $html);
+});
+
 test('large dataset stays fast', static function (): void {
     $rows = [['id' => 0, 'pid' => 0, 'title' => 'Root']];
     for ($i = 1; $i <= 2000; $i++) {
