@@ -1,25 +1,15 @@
 # 介绍与安装
 
-`think-tree` 是一个 ThinkPHP 通用的树型结构生成类，将包含主键字段与父级字段的二维数组转换为树型结构，支持无限级分类、树形下拉框、UL 列表、后台菜单和树形数组。
+`think-tree` 将包含主键与父级字段的二维数组转换为无限级树，提供通用 HTML 渲染、六个 layui 组件的三态输出，以及基于 `initearth/think-response` 的统一响应。
 
 - 文档站：<https://initearth.github.io/think-tree/>
-- 仓库地址：<https://github.com/initearth/think-tree>
-
-## 特性
-
-- 基于 `id` / `pid` 字段构建任意层级的树型结构
-- 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
-- 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
-- 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
-- 配置按 `default`、`layuinav`、`layuimenu` 等模块拆分
-- 可配置主键字段、父级字段、名称字段、空格占位符和修饰符号
-- 提供子级、父级、全部子孙节点及 ID 集合等查询方法
-- 支持只允许选择最终栏目（叶子节点），可按子级结构或 `is_last` 字段判断
+- 仓库：<https://github.com/initearth/think-tree>
 
 ## 环境要求
 
-- PHP >= 8.4
-- ThinkPHP 8.1+
+- PHP `^8.4`
+- `topthink/framework` `^8.1`
+- `initearth/think-response` `^9.0`（随本包自动安装）
 
 ## 安装
 
@@ -27,9 +17,11 @@
 composer require initearth/think-tree
 ```
 
-## 数据表
+包通过 `InitEarth\ThinkTree\Service` 接入 ThinkPHP 8.1 服务发现。宿主应用执行 `php think service:discover` 后，配置自动合并、不可变 `TreeConfig` 自动注册到容器，无需手动复制配置文件。需要完整配置模板时可执行 `php think vendor:publish`。
 
-树型数据通常来自分类表，至少包含主键、父级字段和名称字段。以下是一个示例：
+## 数据准备
+
+树型数据至少包含主键、父级与名称字段；`is_last` 可选，用于精确标记最终栏目：
 
 ```sql
 CREATE TABLE `category` (
@@ -41,61 +33,55 @@ CREATE TABLE `category` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | int unsigned | 主键，对应 `idname` 配置 |
-| `pid` | int unsigned | 父级 ID，顶级为 `0`，对应 `pidname` 配置 |
-| `title` | varchar(100) | 栏目名称，对应 `title` 配置 |
-| `is_last` | tinyint(1) | 是否最终栏目，可选，配合 `leaf_field` 使用 |
-
-查询后可直接将二维数组传入 `init()`：
-
 ```php
 $data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray();
 ```
 
-> ThinkPHP 8.1 返回 Collection，使用 `toArray()` 转为数组。
+> ThinkPHP 8.1 查询返回 Collection，使用 `toArray()` 转为数组后传入 `init()`。
 
 ## 快速开始
 
 ```php
 use InitEarth\ThinkTree\Tree;
+use InitEarth\ThinkTree\Layui\OutputMode;
 
 $data = [
-    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
-    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二'],
-    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一'],
-    ['id' => 4, 'pid' => 1, 'title' => '二级栏目二'],
-    ['id' => 5, 'pid' => 2, 'title' => '二级栏目三'],
-    ['id' => 6, 'pid' => 3, 'title' => '三级栏目一'],
-    ['id' => 7, 'pid' => 3, 'title' => '三级栏目二'],
+    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一', 'is_last' => 0],
+    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二', 'is_last' => 0],
+    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一', 'is_last' => 1],
+    ['id' => 4, 'pid' => 1, 'title' => '二级栏目二', 'is_last' => 1],
+    ['id' => 5, 'pid' => 2, 'title' => '二级栏目三', 'is_last' => 1],
 ];
 
 $tree = Tree::instance()->init($data);
 
-// 树形下拉框
+// 通用 HTML / 数组
 echo $tree->getTree(0);
-
-// 树形 UL
 echo $tree->getTreeUl(0, '<li value=@id>@name@childlist</li>');
-
-// 树形数组
 $treeData = $tree->getTreeArray(0);
+$list     = $tree->getTreeList($treeData);
 
-// 树形数组转二维数组（名称字段带层级缩进）
-$list = $tree->getTreeList($treeData);
+// layui 组件：JSON 结构 / 完整 HTML / 统一响应
+$data     = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
+$html     = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
+$response = $tree->getLayuiTree(0, [3], '', OutputMode::Response);
+
+// 通过 TreeResponse 返回统一响应
+return $tree->toResponse()->tree(0, '栏目树');
 ```
 
-`getTree(0)` 生成的 HTML 类似：
+`getTree(0)` 输出带层级缩进的 `<option>`：
 
 ```html
-<option value=1 >一级栏目一</option>
-<option value=3 >├─二级栏目一</option>
-<option value=6 >│&nbsp;&nbsp;└─三级栏目一</option>
+<option value=1  >一级栏目一</option>
+<option value=3  >&nbsp;├二级栏目一</option>
+<option value=4  >&nbsp;└二级栏目二</option>
+<option value=2  >一级栏目二</option>
+<option value=5  >&nbsp;└二级栏目三</option>
 ```
 
 ## 下一步
 
-- [配置](./config.md)：自定义主键、父级字段、占位符和修饰符号。
-- [API 参考](./api.md)：查看所有可用方法、参数与返回值。
-- [常用示例](./examples.md)：下拉框、UL 列表、后台菜单、数组转换与增删改查。
+- [配置](./config.md)：模块配置项、不可变 `TreeConfig` 与运行时覆盖
+- [API 参考](./api.md)：完整方法签名、输出模式与占位符
+- [常用示例](./examples.md)：下拉框、叶子节点控制、layui 三态输出、统一响应与完整增删改查
