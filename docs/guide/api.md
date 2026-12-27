@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `instance()` | 获取单例实例 | `static` |
 | `getConfig()` | 获取不可变配置对象 | `TreeConfig` |
+| `toResponse()` | 获取统一响应封装 | `TreeResponse` |
 | `init()` | 初始化树型数据 | `Tree` |
 | `getChild()` | 获取直属子级 | `array` |
 | `getChildren()` | 获取所有子孙节点 | `array` |
@@ -56,6 +57,24 @@ public function getConfig(): TreeConfig
 ```
 
 返回当前生效的不可变配置对象；也可通过容器直接注入 `InitEarth\ThinkTree\Config\TreeConfig`。
+
+### toResponse
+
+```php
+public function toResponse(): TreeResponse
+```
+
+获取复用当前数据与配置的统一响应封装。宿主需安装并注册 `initearth/think-response ^9.0` 服务，否则抛出 `LogicException`。
+
+| TreeResponse 方法 | 说明 |
+| --- | --- |
+| `success(mixed $data, string $message = '', BackedEnum\|int $code = 200, array $headers = [], array $options = [])` | 任意数据的统一成功响应 |
+| `tree(int\|string $myid = 0, ...)` | 树形数组响应（`getTreeArray`） |
+| `list(int\|string $myid = 0, ?string $field = null, ...)` | 扁平缩进列表响应（`getTreeList`） |
+| `select(int\|string $myid = 0, mixed $selectedids = '', mixed $disabledids = '', ?string $scene = null, ...)` | 场景化树形下拉选项响应（`data.html`） |
+| `layui(string $component, int\|string $myid = 0, mixed $selectedids = '', mixed $disabledids = '', ...)` | `tree` / `treeTable` / `dropdown` 数据响应；`nav` / `menu` 返回 `data.html` |
+
+所有方法均支持 `message`、`code`、`headers`、`options` 参数并透传给 `Initearth\ThinkResponse\Response::success()`，返回 `Initearth\ThinkResponse\http\JsonResponse`。
 
 ### init
 

@@ -30,5 +30,7 @@ features:
   - title: 叶子节点控制
     details: 只允许选择最终栏目，可按子级结构自动判断，也可读取 is_last 字段。
   - title: ThinkPHP 8.1 原生
-    details: PHP 8.4 严格类型、服务自动注册配置、初始化 O(1) 索引，仅依赖 topthink/framework。
+    details: PHP 8.4 严格类型、服务自动注册配置、初始化 O(1) 索引，依赖 topthink/framework 与 initearth/think-response。
+  - title: 统一响应
+    details: 通过 toResponse() 将树数据、下拉选项与 layui 组件数据输出为 think-response 统一 JSON 响应。
 ---

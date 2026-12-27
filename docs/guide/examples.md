@@ -575,3 +575,34 @@ $childrenIds = $tree->getChildrenIds(1, true);
 ::: tip 性能建议
 建议先从数据库一次性取出全部分类数据并缓存，再交给 `init()` 使用，避免在递归过程中反复查询数据库。
 :::
+
+## 统一响应
+
+在控制器中通过 `toResponse()` 直接返回 `initearth/think-response` 的统一 JSON 结构：
+
+```php
+public function index()
+{
+    $data = Db::name('category')->select()->toArray();
+    $tree = Tree::instance()->init($data);
+
+    return $tree->toResponse()->tree(0, '栏目树');
+}
+
+public function options()
+{
+    $tree = Tree::instance()->init($data);
+
+    // index 场景禁用非最终栏目；返回 {"status":"success","code":200,"data":{"html":"<option ...>"},...}
+    return $tree->toResponse()->select(0, '', '', 'index');
+}
+
+public function layuiTree()
+{
+    $tree = Tree::instance()->init($data);
+
+    return $tree->toResponse()->layui('tree', 0, [3]);
+}
+```
+
+`layui()` 支持 `tree`、`treeTable`、`dropdown`（返回节点数组）以及 `nav`、`menu`（返回 `['html' => ...]`）；非法组件名抛出 `InvalidArgumentException`。需要自定义响应数据时可调用 `success()`，各方法的 `message`、`code`、`headers`、`options` 参数均透传给 `think-response`。

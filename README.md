@@ -16,6 +16,7 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
 - 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
 - 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
+- 内置 `initearth/think-response ^9.0` 统一响应封装，树数据、下拉选项与 layui 组件数据可直接输出统一 JSON 响应
 - ThinkPHP 8.1 原生服务自动合并配置，并提供不可变 `TreeConfig` 配置对象与容器注入
 - 全量 PHP 8.4 严格类型（`declare(strict_types=1)`）、循环引用保护与安全的 HTML/JS 输出
 - 可配置主键字段、父级字段、空格占位符和修饰符号
@@ -25,6 +26,7 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 - PHP >= 8.4
 - ThinkPHP 8.1+
+- `initearth/think-response ^9.0`（随本包自动安装，由宿主服务发现机制注册）
 
 ## 安装
 
@@ -249,6 +251,26 @@ echo $tree->getLayuiMenu(0);
 - 支持路由参数或查询参数，仅数值参与匹配
 - 仍可继续传入 `$selectedids` 手动指定多个选中项
 - 参数名取自配置项 `idname`，默认 `id`
+
+## 统一响应
+
+`$tree->toResponse()` 返回 `InitEarth\ThinkTree\Response\TreeResponse`，复用已初始化的树数据与配置，并通过 `initearth/think-response` 输出统一 JSON 响应（宿主需注册 `Initearth\ThinkResponse\Service`）：
+
+```php
+use InitEarth\ThinkTree\Tree;
+
+$tree = Tree::instance()->init($data);
+$response = $tree->toResponse();
+
+return $response->tree(0, '栏目树');                    // 树形数组
+return $response->list(0);                             // 带缩进的二维数组
+return $response->select(0, '', '', 'index');          // 树形下拉选项 HTML（data.html）
+return $response->layui('tree', 0);                    // layui tree/treeTable/dropdown 数据
+return $response->layui('menu', 0);                    // layui nav/menu HTML（data.html）
+return $response->success(['total' => count($data)]);  // 任意数据的统一成功响应
+```
+
+`tree()`、`list()`、`select()`、`layui()`、`success()` 均支持 `message`、`code`（`BackedEnum|int`）、`headers`、`options` 参数，原样透传给 `think-response`。
 
 ## 常用示例
 

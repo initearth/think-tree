@@ -12,6 +12,7 @@
     ],
     "license": "MIT",
     "require": {
+        "initearth/think-response": "^9.0",
         "php": "^8.4",
         "topthink/framework": "^8.1"
     },

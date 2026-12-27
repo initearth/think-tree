@@ -309,6 +309,59 @@ test('LayuiSelect scene rules', static function (): void {
     contains('<option value=3  disabled>', $form);
 });
 
+test('unified response via think-response', static function (): void {
+    $tree = makeTree();
+    try {
+        $tree->toResponse();
+        throw new RuntimeException('expected LogicException when think-response service is missing');
+    } catch (LogicException) {
+        // 未注册服务时应明确报错
+    }
+
+    Container::getInstance()->instance(
+        Initearth\ThinkResponse\Response::class,
+        new Initearth\ThinkResponse\Response()
+    );
+
+    try {
+        $res = $tree->toResponse();
+        same(true, $res instanceof InitEarth\ThinkTree\Response\TreeResponse);
+
+        $treeRes = $res->tree(0, '栏目树', 200, ['X-Test' => '1'], ['pretty' => true]);
+        same(2, count($treeRes->payload));
+        same('栏目树', $treeRes->message);
+        same(200, $treeRes->code);
+        same(['X-Test' => '1'], $treeRes->headers);
+        same(['pretty' => true], $treeRes->options);
+
+        $listRes = $res->list(0, 'title');
+        same(7, count($listRes->payload));
+        same(' 一级栏目一', $listRes->payload[0]['title']);
+
+        $selectRes = $res->select(0, '', '', 'index');
+        contains('<option value=1  disabled>', $selectRes->payload['html']);
+
+        $layuiRes = $res->layui('tree', 0, [3]);
+        same(true, $layuiRes->payload[0]['children'][0]['checked']);
+
+        $navRes = $res->layui('nav', 0);
+        same(true, is_string($navRes->payload['html']));
+
+        $custom = $res->success(['ok' => true], '自定义');
+        same(['ok' => true], $custom->payload);
+        same('自定义', $custom->message);
+
+        try {
+            $res->layui('unknown');
+            throw new RuntimeException('expected InvalidArgumentException for unsupported component');
+        } catch (InvalidArgumentException) {
+            // 非法组件名应明确报错
+        }
+    } finally {
+        Container::reset();
+    }
+});
+
 test('large dataset stays fast', static function (): void {
     $rows = [['id' => 0, 'pid' => 0, 'title' => 'Root']];
     for ($i = 1; $i <= 2000; $i++) {

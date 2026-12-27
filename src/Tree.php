@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace InitEarth\ThinkTree;
 
+use Initearth\ThinkResponse\Response as ThinkResponseService;
 use InitEarth\ThinkTree\Config\TreeConfig;
 use InitEarth\ThinkTree\Layui\LayuiDropdown;
 use InitEarth\ThinkTree\Layui\LayuiMenu;
@@ -11,12 +12,14 @@ use InitEarth\ThinkTree\Layui\LayuiNav;
 use InitEarth\ThinkTree\Layui\LayuiSelect;
 use InitEarth\ThinkTree\Layui\LayuiTree;
 use InitEarth\ThinkTree\Layui\LayuiTreeTable;
+use InitEarth\ThinkTree\Response\TreeResponse;
 use InitEarth\ThinkTree\Support\Ids;
 use InitEarth\ThinkTree\Support\Template;
 use InitEarth\ThinkTree\Support\Url;
 use think\Container;
 use think\facade\Config;
 use think\facade\Request;
+use LogicException;
 use Throwable;
 
 /**
@@ -70,6 +73,28 @@ class Tree
     public function getConfig(): TreeConfig
     {
         return $this->config;
+    }
+
+    /**
+     * 获取复用当前树数据与配置的统一响应封装。
+     *
+     * 需要宿主应用已安装并注册 initearth/think-response 服务。
+     *
+     * @throws LogicException 容器中未注册 think-response 服务时抛出
+     */
+    public function toResponse(): TreeResponse
+    {
+        try {
+            $service = Container::getInstance()->make(ThinkResponseService::class);
+        } catch (Throwable) {
+            $service = null;
+        }
+
+        if (!$service instanceof ThinkResponseService) {
+            throw new LogicException('Initearth\ThinkResponse\Response 未注册，请确认已安装并启用 initearth/think-response 服务。');
+        }
+
+        return new TreeResponse($this, $service);
     }
 
     /**

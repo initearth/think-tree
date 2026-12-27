@@ -111,3 +111,42 @@ namespace think\facade {
         }
     }
 }
+
+namespace Initearth\ThinkResponse\http {
+    final class JsonResponse
+    {
+        /**
+         * @param array<string, mixed> $headers
+         * @param array<string, mixed> $options
+         */
+        public function __construct(
+            public mixed $payload,
+            public string $message,
+            public \BackedEnum|int $code,
+            public array $headers,
+            public array $options,
+        ) {
+        }
+    }
+}
+
+namespace Initearth\ThinkResponse {
+    use Initearth\ThinkResponse\http\JsonResponse;
+
+    final class Response
+    {
+        /**
+         * @param array<string, mixed> $headers
+         * @param array<string, mixed> $options
+         */
+        public function success(
+            mixed $data = null,
+            string $message = '',
+            \BackedEnum|int $code = 200,
+            array $headers = [],
+            array $options = []
+        ): JsonResponse {
+            return new JsonResponse($data, $message, $code, $headers, $options);
+        }
+    }
+}
