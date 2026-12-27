@@ -29,6 +29,6 @@ features:
     details: 快速获取直属子级、全部子孙节点、父级路径及其 ID 集合。
   - title: 叶子节点控制
     details: 只允许选择最终栏目，可按子级结构自动判断，也可读取 is_last 字段。
-  - title: 轻量无侵入
-    details: 单个类实现，零额外依赖，兼容 ThinkPHP 8.1+。
+  - title: ThinkPHP 8.1 原生
+    details: PHP 8.4 严格类型、服务自动注册配置、初始化 O(1) 索引，仅依赖 topthink/framework。
 ---

@@ -1,22 +1,40 @@
 {
     "name": "initearth/think-tree",
-    "description": "通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、树形数组等。",
+    "description": "ThinkPHP 8 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、layui 组件输出与树形数组。",
     "type": "library",
     "keywords": [
         "thinkphp",
+        "thinkphp8",
         "tree",
         "tree-structure",
-        "menu"
+        "menu",
+        "layui"
     ],
     "license": "MIT",
     "require": {
-        "php": ">=8.4",
+        "php": "^8.4",
         "topthink/framework": "^8.1"
     },
     "autoload": {
         "psr-4": {
             "InitEarth\\ThinkTree\\": "src/"
+        },
+        "exclude-from-classmap": [
+            "/tests/"
+        ]
+    },
+    "extra": {
+        "think": {
+            "services": [
+                "InitEarth\\ThinkTree\\Service"
+            ],
+            "config": {
+                "think-tree": "config/think-tree.php"
+            }
         }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
     },
     "config": {
         "sort-packages": true

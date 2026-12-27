@@ -12,11 +12,12 @@ ThinkPHP 通用的树型结构生成类，支持无限级分类、树形下拉�
 
 ## 特性
 
-- 基于 `id` / `pid` 字段构建任意层级的树型结构
+- 基于 `id` / `pid` 字段构建任意层级的树型结构，初始化时建立按父级索引，查询与渲染均为 O(1) 子节点定位
 - 支持树形下拉框、UL 列表、后台菜单 HTML 和树形数组
 - 支持生成 layui nav、menu 循环结构及 tree、treeTable、dropdown 数据
 - 自动读取当前请求 URL 中 `id` 的数值，高亮当前栏目
-- 配置按 `default`、`layuinav`、`layuimenu` 等模块拆分
+- ThinkPHP 8.1 原生服务自动合并配置，并提供不可变 `TreeConfig` 配置对象与容器注入
+- 全量 PHP 8.4 严格类型（`declare(strict_types=1)`）、循环引用保护与安全的 HTML/JS 输出
 - 可配置主键字段、父级字段、空格占位符和修饰符号
 - 提供子级、父级、全部子孙节点及 ID 集合等查询方法
 
@@ -92,7 +93,7 @@ $list = $tree->getTreeList($treeData);
 
 ## 配置
 
-将包内 [config/think-tree.php](config/think-tree.php) 复制到项目的 `config/` 目录，配置按模块划分，通过 `Config::get('think-tree')` 读取：
+包通过 `InitEarth\ThinkTree\Service` 在 ThinkPHP 8.1 启动时自动注册并合并默认配置，无需手动复制配置文件。如需覆盖默认项，在应用的 `config/think-tree.php` 中按模块定义即可（`array_replace_recursive` 合并，也可执行 `php think vendor:publish` 发布完整模板）：
 
 ```php
 <?php
@@ -190,13 +191,14 @@ $tree->init(
 );
 ```
 
-> 仍兼容旧版扁平配置，此时整个数组等价于 `default` 配置。
+> 配置对象为不可变值对象：`TreeConfig::fromArray()` 从数组构建，`with()` 返回覆盖后的新实例；容器已注册 `TreeConfig::class`，可直接通过依赖注入或 `$app->make(Tree::class)` 获取实例。
 
 ## 主要方法
 
 | 方法 | 说明 | 返回 |
 | --- | --- | --- |
-| `instance($options)` | 获取单例实例 | `Tree` |
+| `instance($config)` | 获取单例实例 | `Tree` |
+| `getConfig()` | 获取不可变配置对象 | `TreeConfig` |
 | `init($arr, $idname, $pidname, $title, $leaf_field, $onlyleaf, $nbsp, $icon)` | 初始化树型数据 | `Tree` |
 | `getChild($myid)` | 获取直属子级，键为子级 ID | `array` |
 | `getChildren($myid, $withself)` | 获取所有子孙节点 | `array` |

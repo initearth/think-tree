@@ -1,189 +1,174 @@
 <?php
 
+declare(strict_types=1);
+
 namespace InitEarth\ThinkTree\Layui;
 
+use InitEarth\ThinkTree\Support\Ids;
+use InitEarth\ThinkTree\Support\Template;
+use InitEarth\ThinkTree\Support\Url;
 use InitEarth\ThinkTree\Tree;
-use think\facade\Route;
 
 /**
- * layui 组件渲染基类
+ * layui 组件渲染基类。
  *
- * 封装 layui 各组件共用的 ID 解析、链接处理、徽章、节点数据及脚本生成逻辑。
+ * 封装 ID 集合、链接、徽章、模板占位符与节点数据构建等公共逻辑。
  */
 abstract class Component
 {
-    /**
-     * 树型结构实例
-     * @var Tree
-     */
-    protected $tree;
-
-    /**
-     * 构造函数
-     *
-     * @param Tree $tree 树型结构实例
-     */
-    public function __construct(Tree $tree)
+    public function __construct(protected readonly Tree $tree)
     {
-        $this->tree = $tree;
     }
 
     /**
-     * 将数组或逗号分隔字符串统一为数组
+     * 将数组或逗号分隔字符串统一为 O(1) 查询的 ID 集合。
      *
-     * @param mixed $ids ID 集合
-     * @return array
+     * @return array<int|string, true>
      */
-    protected function normalizeIds($ids)
+    protected function normalizeIds(mixed $ids): array
     {
-        if (!$ids) {
-            return [];
-        }
-
-        return is_array($ids) ? $ids : explode(',', $ids);
+        return Ids::normalize($ids);
     }
 
     /**
-     * 获取选中的 ID 集合，并自动合并当前 URL 中的栏目 ID
+     * 获取选中 ID 集合，并自动合并当前 URL 中的栏目 ID。
      *
-     * @param mixed $ids ID 集合
-     * @return array
+     * @return array<int|string, true>
      */
-    protected function selectedIds($ids)
+    protected function selectedIds(mixed $ids): array
     {
-        $ids = $this->normalizeIds($ids);
+        $set     = $this->normalizeIds($ids);
         $current = $this->tree->getCurrentId();
-
-        if ($current !== null && !in_array($current, $ids)) {
-            $ids[] = $current;
+        if ($current !== null) {
+            $set[Ids::key($current)] = true;
         }
 
-        return $ids;
+        return $set;
     }
 
     /**
-     * 解析菜单链接地址
+     * 判断指定节点是否包含被选中的子孙节点。
      *
-     * 含子级、被禁用或未配置 url 时返回占位链接；
-     * 完整地址、根路径、锚点及 javascript: 链接原样返回，其余交给路由生成。
-     *
-     * @param array $item     节点数据
-     * @param bool  $hasChild 是否包含子级
-     * @param bool  $disabled 是否禁用
-     * @return string
+     * @param array<int|string, true> $selectedSet
      */
-    protected function resolveUrl(array $item, bool $hasChild, bool $disabled)
+    protected function hasSelectedDescendant(int|string $id, array $selectedSet): bool
+    {
+        if ($selectedSet === []) {
+            return false;
+        }
+
+        foreach ($this->tree->getChildrenIds($id, true) as $descendantId) {
+            if (Ids::contains($descendantId, $selectedSet)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 解析菜单链接地址。
+     */
+    protected function resolveUrl(array $item, bool $hasChild, bool $disabled): string
     {
         $url = isset($item['url']) ? trim((string) $item['url']) : '';
 
-        if ($hasChild || $disabled || $url === '') {
-            return 'javascript:;';
-        }
-
-        if (
-            strpos($url, '://') === false
-            && strpos($url, '/') !== 0
-            && strpos($url, '#') !== 0
-            && stripos($url, 'javascript:') !== 0
-        ) {
-            return (string) Route::buildUrl($url);
-        }
-
-        return $url;
+        return Url::resolve($url, $hasChild || $disabled);
     }
 
     /**
-     * 生成 layui 徽章 HTML
-     *
-     * @param array $item 节点数据
-     * @return string
+     * 生成已转义的 layui 徽章 HTML。
      */
-    protected function badge(array $item)
+    protected function badge(array $item): string
     {
-        if (!isset($item['badge']) || $item['badge'] === '') {
+        $badge = $item['badge'] ?? null;
+        if ($badge === null || $badge === '') {
             return '';
         }
 
-        return $item['badge'] === 'dot'
-            ? '<span class="layui-badge-dot"></span>'
-            : '<span class="layui-badge">' . $item['badge'] . '</span>';
-    }
-
-    /**
-     * 将节点字段名转换为模板占位符
-     *
-     * @param array $item 节点数据
-     * @return array
-     */
-    protected function placeholders(array $item)
-    {
-        $placeholders = array_combine(
-            array_map(function ($key) {
-                return '@' . $key;
-            }, array_keys($item)),
-            $item
-        );
-
-        $title = $this->tree->title;
-        if (isset($item[$title])) {
-            $placeholders['@name'] = $item[$title];
+        if ($badge === 'dot') {
+            return '<span class="layui-badge-dot"></span>';
         }
 
-        return $placeholders;
+        $text = htmlspecialchars((string) $badge, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        return '<span class="layui-badge">' . $text . '</span>';
     }
 
     /**
-     * 将值转换为 lay-options 中的 JS 字面量
+     * 将节点字段名转换为模板占位符。
      *
-     * @param mixed $value 字段值
-     * @return string
+     * @param array<string, mixed> $item
+     * @return array<string, string>
      */
-    protected function optionValue($value)
+    protected function placeholders(array $item): array
     {
-        return is_numeric($value) ? (string) $value : "'" . addslashes((string) $value) . "'";
+        return Template::placeholders($item, $this->tree->getConfig()->title);
     }
 
     /**
-     * 递归构建 layui 组件所需的节点数据
+     * 将关联数组编码为可安全嵌入 HTML 双引号属性的 JSON（DOM 中即标准 JSON）。
      *
-     * @param int|string $myid         起始节点 ID
-     * @param array      $selectedArr  选中的 ID 集合
-     * @param array      $disabledArr  禁用的 ID 集合
-     * @param string     $childrenKey  子级字段名
-     * @param bool       $withType     是否输出 group/parent 类型
-     * @param bool       $withBadge    是否将徽章写入 templet
-     * @return array
+     * @param array<string, mixed> $options
      */
-    protected function buildNodes($myid, array $selectedArr, array $disabledArr, $childrenKey = 'children', $withType = false, $withBadge = false)
+    protected function encodeOptions(array $options): string
     {
+        $json = json_encode(
+            $options,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS
+        );
+
+        return htmlspecialchars($json === false ? '{}' : $json, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * 递归构建 layui 组件所需的节点数据。
+     *
+     * @param array<int|string, true> $selectedSet
+     * @param array<int|string, true> $disabledSet
+     * @return list<array<string, mixed>>
+     */
+    protected function buildNodes(
+        int|string $myid,
+        array $selectedSet,
+        array $disabledSet,
+        string $childrenKey = 'children',
+        bool $withType = false,
+        bool $withBadge = false,
+        array $visited = []
+    ): array {
         $nodes = [];
+        $title = $this->tree->getConfig()->title;
 
         foreach ($this->tree->getChild($myid) as $id => $item) {
+            $key = Ids::key($id);
+            if (isset($visited[$key])) {
+                continue;
+            }
             $subChildren = $this->tree->getChild($id);
-            $hasChild = !empty($subChildren);
-            $isSelected = in_array($id, $selectedArr) || !empty($item['checked']);
-            $isDisabled = in_array($id, $disabledArr) || !empty($item['disabled']);
-            $isOpen = $hasChild && ($isSelected || ($selectedArr
-                && array_intersect($this->tree->getChildrenIds($id, true), $selectedArr)));
+            $hasChild    = $subChildren !== [];
+            $isSelected  = Ids::contains($id, $selectedSet) || !empty($item['checked']);
+            $isDisabled  = Ids::contains($id, $disabledSet) || !empty($item['disabled']);
+            $isOpen      = $hasChild && $this->hasSelectedDescendant($id, $selectedSet);
 
-            $node = $item;
-            $node['title'] = isset($item[$this->tree->title])
-                ? $item[$this->tree->title]
-                : (isset($item['title']) ? $item['title'] : '');
-            $node['id'] = $id;
-            $node['spread'] = !empty($item['spread']) || (bool) $isOpen;
+            $node          = $item;
+            $node['title'] = isset($item[$title])
+                ? (string) $item[$title]
+                : (string) ($item['title'] ?? '');
+            $node['id']      = $id;
+            $node['spread']  = !empty($item['spread']) || $isOpen;
             $node['checked'] = $isSelected;
             $node['disabled'] = $isDisabled;
 
-            // 有子级时递归构建，字段名由组件决定（children 或 child）
             if ($hasChild) {
                 $node[$childrenKey] = $this->buildNodes(
                     $id,
-                    $selectedArr,
-                    $disabledArr,
+                    $selectedSet,
+                    $disabledSet,
                     $childrenKey,
                     $withType,
-                    $withBadge
+                    $withBadge,
+                    $visited + [$key => true]
                 );
 
                 if ($withType) {
@@ -191,18 +176,16 @@ abstract class Component
                 }
             }
 
-            // 叶子节点输出链接地址
-            $link = isset($item['href']) ? $item['href'] : (isset($item['url']) ? $item['url'] : null);
-            if ($link !== null && $link !== '') {
-                $node['href'] = $this->resolveUrl(['url' => $link], false, $isDisabled);
+            $link = $item['href'] ?? ($item['url'] ?? null);
+            if ($link !== null && (string) $link !== '') {
+                $node['href'] = Url::resolve((string) $link, $isDisabled);
             }
 
-            // 下拉菜单支持通过 templet 输出徽章
             if ($withBadge && empty($node['templet'])) {
                 $badge = $this->badge($item);
                 if ($badge !== '') {
-                    $node['templet'] = '<span>' . htmlspecialchars((string) $node['title'], ENT_QUOTES, 'UTF-8')
-                        . $badge . '</span>';
+                    $escapedTitle = htmlspecialchars($node['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $node['templet'] = '<span>' . $escapedTitle . $badge . '</span>';
                 }
             }
 

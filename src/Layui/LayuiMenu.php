@@ -1,81 +1,79 @@
 <?php
 
+declare(strict_types=1);
+
 namespace InitEarth\ThinkTree\Layui;
 
+use InitEarth\ThinkTree\Support\Ids;
+
 /**
- * layui 基础菜单渲染
+ * layui 基础菜单渲染。
  *
  * 结构：ul.layui-menu > li > div.layui-menu-body-title
  */
 class LayuiMenu extends Component
 {
     /**
-     * 渲染 layui 基础菜单的循环项
+     * 渲染 layui 基础菜单的循环项，外层菜单容器由调用方包裹。
      *
-     * 仅输出 li 结构，外层菜单容器由调用方自行包裹。
-     *
-     * @param int|string $myid        起始节点 ID，通常为 0
-     * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
-     * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
-     * @param string     $itemtpl     菜单标题模板
-     * @param int        $deeplevel   当前层级，递归时内部使用
-     * @return string
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
      */
     public function render(
-        $myid,
-        $selectedids = '',
-        $disabledids = '',
-        $itemtpl = '',
-        $deeplevel = 0
-    ) {
-        $html = '';
+        int|string $myid,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
+        string $itemtpl = '',
+        int $deeplevel = 0,
+        array $visited = []
+    ): string {
         $children = $this->tree->getChild($myid);
-
-        if (!$children) {
-            return $html;
+        if ($children === []) {
+            return '';
         }
 
         $itemtpl = $itemtpl !== ''
             ? $itemtpl
-            : $this->tree->getLayuiConfig('menu', 'itemtpl', '<a href="@url">@name@badge</a>');
+            : (string) $this->tree->getLayuiConfig('menu', 'itemtpl', '<a href="@url">@name@badge</a>');
 
-        $selectedArr = $this->selectedIds($selectedids);
-        $disabledArr = $this->normalizeIds($disabledids);
+        $selectedSet = $this->selectedIds($selectedids);
+        $disabledSet = $this->normalizeIds($disabledids);
 
+        $html = '';
         foreach ($children as $id => $item) {
+            $key = Ids::key($id);
+            if (isset($visited[$key])) {
+                continue;
+            }
             $subChildren = $this->tree->getChild($id);
-            $hasChild = !empty($subChildren);
-            $isSelected = in_array($id, $selectedArr);
-            $isDisabled = in_array($id, $disabledArr);
-
-            // 自身或子孙节点被选中时展开菜单组
-            $isOpen = $hasChild && $selectedArr
-                && array_intersect($this->tree->getChildrenIds($id, true), $selectedArr);
+            $hasChild    = $subChildren !== [];
+            $isSelected  = Ids::contains($id, $selectedSet);
+            $isDisabled  = Ids::contains($id, $disabledSet);
+            $isOpen      = $hasChild && $this->hasSelectedDescendant($id, $selectedSet);
 
             // 含子级时默认使用纵向菜单组，可通过 menu_type 指定为 parent
-            $type = isset($item['menu_type']) ? $item['menu_type'] : 'group';
+            $type = $item['menu_type'] ?? 'group';
             if (!$hasChild) {
                 $type = '';
             } elseif ($type !== 'parent') {
                 $type = 'group';
             }
 
-            $url = $this->resolveUrl($item, $hasChild, $isDisabled);
+            $url   = $this->resolveUrl($item, $hasChild, $isDisabled);
             $badge = $this->badge($item);
 
-            $item = array_merge($item, [
+            $anchor = strtr($itemtpl, $this->placeholders(array_merge($item, [
                 'url'      => $url,
                 'badge'    => $badge,
                 'selected' => $isSelected ? 'layui-menu-item-checked' : '',
                 'disabled' => $isDisabled ? 'layui-disabled' : '',
-            ]);
-            $anchor = strtr($itemtpl, $this->placeholders($item));
+            ])));
 
             $classes = [];
-            $spread = false;
+            $spread  = false;
             if ($type === 'group') {
                 $classes[] = 'layui-menu-item-group';
-                $spread = !empty($item['spread']) || $isOpen;
+                $spread    = !empty($item['spread']) || $isOpen;
                 if ($spread) {
                     $classes[] = 'layui-menu-item-down';
                 }
@@ -89,30 +87,29 @@ class LayuiMenu extends Component
                 $classes[] = 'layui-disabled';
             }
 
-            // lay-options 支持 id、type 及 isAllowSpread
-            $options = ['id: ' . $this->optionValue($id)];
+            $options = ['id' => is_numeric($id) ? $id + 0 : (string) $id];
             if ($type !== '') {
-                $options[] = "type: '" . $type . "'";
+                $options['type'] = $type;
                 if ($type === 'group' && isset($item['allow_spread']) && !$item['allow_spread']) {
-                    $options[] = 'isAllowSpread: false';
+                    $options['isAllowSpread'] = false;
                 }
             }
 
-            $attrs = $classes ? ' class="' . implode(' ', $classes) . '"' : '';
-            $attrs .= ' lay-options="{' . implode(', ', $options) . '}"';
+            $attrs = ($classes !== [] ? ' class="' . implode(' ', $classes) . '"' : '')
+                . ' lay-options="' . $this->encodeOptions($options) . '"';
 
-            // 递归渲染子级菜单
             $childHtml = $this->render(
                 $id,
-                $selectedids,
-                $disabledids,
+                $selectedSet,
+                $disabledSet,
                 $itemtpl,
-                $deeplevel + 1
+                $deeplevel + 1,
+                $visited + [$key => true]
             );
 
             $childList = '';
             $titleIcon = '';
-            if ($childHtml) {
+            if ($childHtml !== '') {
                 if ($type === 'parent') {
                     $childList = '<div class="layui-panel layui-menu-body-panel"><ul>' . $childHtml . '</ul></div>';
                     $titleIcon = '<i class="layui-icon layui-icon-right"></i>';

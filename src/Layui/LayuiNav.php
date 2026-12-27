@@ -1,77 +1,75 @@
 <?php
 
+declare(strict_types=1);
+
 namespace InitEarth\ThinkTree\Layui;
 
+use InitEarth\ThinkTree\Support\Ids;
+
 /**
- * layui 导航菜单渲染
+ * layui 导航菜单渲染。
  *
  * 结构：ul.layui-nav > li.layui-nav-item > dl.layui-nav-child > dd
  */
 class LayuiNav extends Component
 {
     /**
-     * 渲染 layui 导航菜单的循环项
+     * 渲染 layui 导航菜单的循环项，外层导航容器由调用方包裹。
      *
-     * 仅输出 li / dd 结构，外层导航容器由调用方自行包裹。
-     *
-     * @param int|string $myid        起始节点 ID，通常为 0
-     * @param mixed      $selectedids 选中的 ID，支持数组或逗号分隔字符串
-     * @param mixed      $disabledids 禁用的 ID，支持数组或逗号分隔字符串
-     * @param string     $itemtpl     菜单项模板
-     * @param int        $deeplevel   当前层级，递归时内部使用
-     * @return string
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
      */
     public function render(
-        $myid,
-        $selectedids = '',
-        $disabledids = '',
-        $itemtpl = '',
-        $deeplevel = 0
-    ) {
-        $html = '';
+        int|string $myid,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
+        string $itemtpl = '',
+        int $deeplevel = 0,
+        array $visited = []
+    ): string {
         $children = $this->tree->getChild($myid);
-
-        if (!$children) {
-            return $html;
+        if ($children === []) {
+            return '';
         }
 
         $itemtpl = $itemtpl !== ''
             ? $itemtpl
-            : $this->tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
+            : (string) $this->tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
 
-        $selectedArr = $this->selectedIds($selectedids);
-        $disabledArr = $this->normalizeIds($disabledids);
+        $selectedSet = $this->selectedIds($selectedids);
+        $disabledSet = $this->normalizeIds($disabledids);
 
+        $html = '';
         foreach ($children as $id => $item) {
+            $key = Ids::key($id);
+            if (isset($visited[$key])) {
+                continue;
+            }
             $subChildren = $this->tree->getChild($id);
-            $hasChild = !empty($subChildren);
-            $isSelected = in_array($id, $selectedArr);
-            $isDisabled = in_array($id, $disabledArr);
+            $hasChild    = $subChildren !== [];
+            $isSelected  = Ids::contains($id, $selectedSet);
+            $isDisabled  = Ids::contains($id, $disabledSet);
+            $isOpen      = $hasChild && $this->hasSelectedDescendant($id, $selectedSet);
 
-            // 自身或子孙节点被选中时展开父级菜单
-            $isOpen = $hasChild && $selectedArr
-                && array_intersect($this->tree->getChildrenIds($id, true), $selectedArr);
-
-            $url = $this->resolveUrl($item, $hasChild, $isDisabled);
+            $url   = $this->resolveUrl($item, $hasChild, $isDisabled);
             $badge = $this->badge($item);
 
-            $item = array_merge($item, [
+            $anchor = strtr($itemtpl, $this->placeholders(array_merge($item, [
                 'url'      => $url,
                 'badge'    => $badge,
                 'selected' => $isSelected ? 'layui-this' : '',
                 'disabled' => $isDisabled ? 'layui-disabled' : '',
-            ]);
-            $anchor = strtr($itemtpl, $this->placeholders($item));
+            ])));
 
-            // 递归渲染子级菜单
             $childHtml = $this->render(
                 $id,
-                $selectedids,
-                $disabledids,
+                $selectedSet,
+                $disabledSet,
                 $itemtpl,
-                $deeplevel + 1
+                $deeplevel + 1,
+                $visited + [$key => true]
             );
-            $childList = $childHtml ? '<dl class="layui-nav-child">' . $childHtml . '</dl>' : '';
+            $childList = $childHtml !== '' ? '<dl class="layui-nav-child">' . $childHtml . '</dl>' : '';
 
             if ($deeplevel === 0) {
                 $class = 'layui-nav-item'
@@ -80,9 +78,9 @@ class LayuiNav extends Component
                     . ($isOpen ? ' layui-nav-itemed' : '');
                 $html .= '<li class="' . $class . '">' . $anchor . $childList . '</li>';
             } else {
-                $class = trim(($isSelected ? 'layui-this' : '') . ($isDisabled ? ' layui-disabled' : ''));
+                $class    = trim(($isSelected ? 'layui-this ' : '') . ($isDisabled ? 'layui-disabled' : ''));
                 $classAttr = $class === '' ? '' : ' class="' . $class . '"';
-                $html .= '<dd' . $classAttr . '>' . $anchor . $childList . '</dd>';
+                $html     .= '<dd' . $classAttr . '>' . $anchor . $childList . '</dd>';
             }
         }
 

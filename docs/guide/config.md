@@ -1,10 +1,8 @@
 # 配置
 
-包内提供了默认配置文件 `config/think-tree.php`。PHP 不会自动加载 vendor 目录中的配置文件，需要将其复制到项目的 `config/` 目录后生效。
+包通过 `InitEarth\ThinkTree\Service` 接入 ThinkPHP 8.1 的服务发现（`composer` 安装后执行 `php think service:discover`）。服务启动时将包内默认配置与应用 `config/think-tree.php` 做 `array_replace_recursive` 合并，并将不可变配置对象 `TreeConfig` 注册到容器，无需手动复制配置文件。
 
-## 配置文件
-
-复制后的文件位于项目 `config/think-tree.php`，按模块划分：
+如需完整模板，可执行 `php think vendor:publish` 发布，或参考包内 `config/think-tree.php`。配置文件按模块划分：
 
 ```php
 <?php
@@ -77,13 +75,19 @@ return [
 | `layuidropdown` | `children` | `child` | 下拉菜单子级字段名。 |
 | `layuiselect` | `itemtpl` / `leaf_field` | `<option ...>` / `is_last` | 树形下拉模板与最终栏目字段名。`index` 禁用 `is_last=0`，`add/edit` 禁用 `is_last=1`。 |
 
-::: tip 兼容说明
-仍兼容旧版扁平配置；当配置中不存在 `default` 键时，整个数组会作为 `default` 配置读取。
-:::
+## 配置对象与运行时配置
 
-## 运行时配置
+`TreeConfig` 是不可变值对象：`TreeConfig::fromArray()` 从数组构建，`with()` 返回覆盖后的新实例。它已注册到 ThinkPHP 容器，可用于依赖注入：
 
-配置文件的优先级低于实例化时传入的参数。可以在创建实例时直接覆盖：
+```php
+use InitEarth\ThinkTree\Config\TreeConfig;
+use InitEarth\ThinkTree\Tree;
+
+$tree = app(Tree::class);              // 容器自动注入 TreeConfig
+$config = app(TreeConfig::class);      // 读取生效配置
+```
+
+配置文件的优先级低于实例化时传入的参数，可以在创建实例时直接覆盖：
 
 ```php
 use InitEarth\ThinkTree\Tree;

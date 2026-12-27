@@ -6,7 +6,8 @@
 
 | 方法 | 说明 | 返回 |
 | --- | --- | --- |
-| `instance()` | 获取单例实例 | `Tree` |
+| `instance()` | 获取单例实例 | `static` |
+| `getConfig()` | 获取不可变配置对象 | `TreeConfig` |
 | `init()` | 初始化树型数据 | `Tree` |
 | `getChild()` | 获取直属子级 | `array` |
 | `getChildren()` | 获取所有子孙节点 | `array` |
@@ -45,10 +46,16 @@ echo $tree->getLayuiMenu(0);
 ### instance
 
 ```php
-public static function instance($options = []): Tree
+public static function instance(TreeConfig|array $config = []): static
 ```
 
-获取类的单例实例。首次调用时传入的 `$options` 会用于构造实例，后续调用直接返回已有实例。
+获取类的单例实例。首次调用时传入的 `$config` 会用于构造实例，后续调用直接返回已有实例。
+
+```php
+public function getConfig(): TreeConfig
+```
+
+返回当前生效的不可变配置对象；也可通过容器直接注入 `InitEarth\ThinkTree\Config\TreeConfig`。
 
 ### init
 
@@ -81,10 +88,10 @@ public function init(
 ### getLayuiConfig
 
 ```php
-public function getLayuiConfig($module, $key = null, $default = null)
+public function getLayuiConfig(string $module, ?string $key = null, mixed $default = null): mixed
 ```
 
-读取 layui 模块配置。`$module` 支持 `nav`、`menu`、`tree`、`tree_table`、`dropdown`；`$key` 为空时返回整个模块配置。
+读取 layui 模块配置。`$module` 支持 `nav`、`menu`、`tree`、`tree_table`、`dropdown`、`select`；`$key` 为空时返回整个模块配置。
 
 ```php
 $itemtpl = $tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</a>');
@@ -95,7 +102,7 @@ $itemtpl = $tree->getLayuiConfig('nav', 'itemtpl', '<a href="@url">@name@badge</
 ### getChild
 
 ```php
-public function getChild($myid): array
+public function getChild(int|string $myid): array
 ```
 
 获取指定节点的直属子级，返回数组的键为子级 `id`。
@@ -103,7 +110,7 @@ public function getChild($myid): array
 ### getChildren
 
 ```php
-public function getChildren($myid, bool $withself = false): array
+public function getChildren(int|string $myid, bool $withself = false): array
 ```
 
 递归获取指定节点的所有子孙节点，返回索引数组。`$withself` 为 `true` 时同时包含自身。
@@ -111,7 +118,7 @@ public function getChildren($myid, bool $withself = false): array
 ### getChildrenIds
 
 ```php
-public function getChildrenIds($myid, bool $withself = false): array
+public function getChildrenIds(int|string $myid, bool $withself = false): array
 ```
 
 返回 `getChildren()` 结果中所有节点的 `id` 集合。
@@ -119,7 +126,7 @@ public function getChildrenIds($myid, bool $withself = false): array
 ### getParent
 
 ```php
-public function getParent($myid): array
+public function getParent(int|string $myid): array
 ```
 
 获取指定节点的直属父级，返回包含一个元素的数组；顶级节点返回空数组。
@@ -127,7 +134,7 @@ public function getParent($myid): array
 ### getParents
 
 ```php
-public function getParents($myid, bool $withself = false): array
+public function getParents(int|string $myid, bool $withself = false): array
 ```
 
 获取指定节点的所有父级，按从根节点到直属父级的顺序返回。`$withself` 为 `true` 时包含自身。
@@ -135,7 +142,7 @@ public function getParents($myid, bool $withself = false): array
 ### getParentsIds
 
 ```php
-public function getParentsIds($myid, bool $withself = false): array
+public function getParentsIds(int|string $myid, bool $withself = false): array
 ```
 
 返回 `getParents()` 结果中所有节点的 `id` 集合。
@@ -143,7 +150,7 @@ public function getParentsIds($myid, bool $withself = false): array
 ### getCurrentId
 
 ```php
-public function getCurrentId()
+public function getCurrentId(): ?int
 ```
 
 从当前请求 URL 的路由或查询参数中读取 `id`（字段名取自 `idname` 配置）。仅当值为数值时返回整数，否则返回 `null`。所有渲染方法会自动将该 ID 合并到选中集合，实现当前栏目高亮。
@@ -154,7 +161,7 @@ public function getCurrentId()
 
 ```php
 public function getTree(
-    $myid,
+    int|string $myid,
     string $itemtpl = "<option value=@id @selected @disabled>@spacer@name</option>",
     mixed $selectedids = '',
     mixed $disabledids = '',
@@ -180,7 +187,7 @@ public function getTree(
 
 ```php
 public function getTreeUl(
-    $myid,
+    int|string $myid,
     string $itemtpl,
     mixed $selectedids = '',
     mixed $disabledids = '',
@@ -195,7 +202,7 @@ public function getTreeUl(
 
 ```php
 public function getTreeMenu(
-    $myid,
+    int|string $myid,
     string $itemtpl,
     mixed $selectedids = '',
     mixed $disabledids = '',
@@ -211,7 +218,7 @@ public function getTreeMenu(
 | --- | --- |
 | `@childlist` | 子级菜单 HTML。 |
 | `@url` | 节点 URL，存在子级时输出 `javascript:;`。 |
-| `@addtabs` | 追加 `ref=addtabs` 参数，无 URL 时为空。 |
+| `@addtabs` | 在解析后的 URL 上追加 `ref=addtabs` 参数，无有效 URL 时为空。 |
 | `@caret` | 含子级且无 badge 时输出的展开图标。 |
 | `@badge` | 节点 `badge` 字段的值。 |
 | `@class` | 根据选中、禁用、含子级状态生成的 class。 |
@@ -220,7 +227,7 @@ public function getTreeMenu(
 
 ```php
 public function getLayuiNav(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = '',
     $itemtpl = '',
@@ -290,7 +297,7 @@ $tree = Tree::instance()->init($data);
 
 ```php
 public function getLayuiMenu(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = '',
     $itemtpl = '',
@@ -341,20 +348,20 @@ $tree = Tree::instance()->init($data);
 输出示例：
 
 ```html
-<li lay-options="{id: 1}">
+<li lay-options="{&quot;id&quot;:1}">
   <div class="layui-menu-body-title">
     <a href="/admin/index">控制台<span class="layui-badge">8</span></a>
   </div>
 </li>
-<li class="layui-menu-item-group layui-menu-item-down" lay-options="{id: 2, type: 'group'}">
+<li class="layui-menu-item-group layui-menu-item-down" lay-options="{&quot;id&quot;:2,&quot;type&quot;:&quot;group&quot;}">
   <div class="layui-menu-body-title">
     <a href="javascript:;">内容管理</a><i class="layui-icon layui-icon-up"></i>
   </div>
   <ul>
-    <li class="layui-menu-item-checked" lay-options="{id: 3}">
+    <li class="layui-menu-item-checked" lay-options="{&quot;id&quot;:3}">
       <div class="layui-menu-body-title"><a href="/admin/article">文章管理</a></div>
     </li>
-    <li lay-options="{id: 4}">
+    <li lay-options="{&quot;id&quot;:4}">
       <div class="layui-menu-body-title">
         <a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a>
       </div>
@@ -371,7 +378,7 @@ $tree = Tree::instance()->init($data);
 
 ```php
 public function getLayuiTree(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = ''
 ): array
@@ -411,7 +418,7 @@ layui.use('tree', function () {
 
 ```php
 public function getLayuiTreeTable(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = ''
 ): array
@@ -439,7 +446,7 @@ layui.treeTable.render({
 
 ```php
 public function getLayuiSelect(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = '',
     $scene = null
@@ -461,7 +468,7 @@ echo '<select name="pid">' . $tree->getLayuiSelect(0) . '</select>';
 
 ```php
 public function getLayuiDropdown(
-    $myid,
+    int|string $myid,
     $selectedids = '',
     $disabledids = ''
 ): array
@@ -492,11 +499,11 @@ layui.dropdown.render({
 
 ```php
 public function getTreeSpecial(
-    $myid,
+    int|string $myid,
     string $itemtpl1,
     string $itemtpl2,
-    mixed $selectedids = 0,
-    mixed $disabledids = 0,
+    mixed $selectedids = '',
+    mixed $disabledids = '',
     string $itemprefix = ''
 ): string
 ```
@@ -508,7 +515,7 @@ public function getTreeSpecial(
 ### getTreeArray
 
 ```php
-public function getTreeArray($myid, string $itemprefix = ''): array
+public function getTreeArray(int|string $myid, string $itemprefix = ''): array
 ```
 
 生成树形数组。每个节点会附加 `spacer` 缩进前缀和 `childlist` 子级数组。
@@ -535,6 +542,6 @@ public function getTreeList(array $data = [], ?string $field = null): array
 | `@spacer` | getTree / getTreeSpecial | 树形缩进符号。 |
 | `@childlist` | getTreeUl / getTreeMenu | 子级 HTML 列表。 |
 
-::: warning 注意
-`getTreeMenu()` 使用 `think\facade\Route::buildUrl()` 生成链接，因此需要运行在 ThinkPHP 环境中。
+::: tip 提示
+链接解析统一使用 `think\facade\Route::buildUrl()`；已注册 `TreeConfig` 的应用会自动生效，脱离 ThinkPHP 容器时则直接使用原始路由地址，不会抛异常。
 :::

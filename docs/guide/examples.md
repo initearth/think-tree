@@ -92,9 +92,11 @@ echo $tree->getTree(0);
 ### 在配置文件中启用
 
 ```php
-// config/think-tree.php
+// config/think-tree.php（服务自动合并，只需覆盖的键）
 return [
-    'onlyleaf' => true,
+    'default' => [
+        'onlyleaf' => true,
+    ],
 ];
 ```
 
@@ -411,20 +413,20 @@ $tree = Tree::instance()->init($data);
 生成的循环项类似：
 
 ```html
-<li lay-options="{id: 1}">
+<li lay-options="{&quot;id&quot;:1}">
   <div class="layui-menu-body-title">
     <a href="/admin/index">控制台<span class="layui-badge">8</span></a>
   </div>
 </li>
-<li class="layui-menu-item-group layui-menu-item-down" lay-options="{id: 2, type: 'group'}">
+<li class="layui-menu-item-group layui-menu-item-down" lay-options="{&quot;id&quot;:2,&quot;type&quot;:&quot;group&quot;}">
   <div class="layui-menu-body-title">
     <a href="javascript:;">内容管理</a><i class="layui-icon layui-icon-up"></i>
   </div>
   <ul>
-    <li class="layui-menu-item-checked" lay-options="{id: 3}">
+    <li class="layui-menu-item-checked" lay-options="{&quot;id&quot;:3}">
       <div class="layui-menu-body-title"><a href="/admin/article">文章管理</a></div>
     </li>
-    <li lay-options="{id: 4}">
+    <li lay-options="{&quot;id&quot;:4}">
       <div class="layui-menu-body-title">
         <a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a>
       </div>
