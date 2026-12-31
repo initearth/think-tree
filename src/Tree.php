@@ -4,16 +4,8 @@ declare(strict_types=1);
 
 namespace InitEarth\ThinkTree;
 
-use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response as ThinkResponseService;
 use InitEarth\ThinkTree\Config\TreeConfig;
-use InitEarth\ThinkTree\Layui\LayuiDropdown;
-use InitEarth\ThinkTree\Layui\LayuiMenu;
-use InitEarth\ThinkTree\Layui\LayuiNav;
-use InitEarth\ThinkTree\Layui\LayuiSelect;
-use InitEarth\ThinkTree\Layui\OutputMode;
-use InitEarth\ThinkTree\Layui\LayuiTree;
-use InitEarth\ThinkTree\Layui\LayuiTreeTable;
 use InitEarth\ThinkTree\Response\TreeResponse;
 use InitEarth\ThinkTree\Support\Ids;
 use InitEarth\ThinkTree\Support\Template;
@@ -97,14 +89,6 @@ class Tree
         }
 
         return new TreeResponse($this, $service);
-    }
-
-    /**
-     * 获取 layui 模块配置。
-     */
-    public function getLayuiConfig(string $module, ?string $key = null, mixed $default = null): mixed
-    {
-        return $this->config->getLayuiConfig($module, $key, $default);
     }
 
     /**
@@ -336,107 +320,6 @@ class Tree
             $wraptag,
             $wrapattr
         );
-    }
-
-    /**
-     * 生成 layui 导航菜单输出（JSON 数据 / 完整 HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiNav(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        string $itemtpl = '',
-        int $deeplevel = 0,
-        OutputMode|string $mode = OutputMode::Html
-    ): array|string|JsonResponse {
-        return (new LayuiNav($this))->render($myid, $selectedids, $disabledids, $itemtpl, $deeplevel, $mode);
-    }
-
-    /**
-     * 生成 layui 基础菜单输出（JSON 数据 / 完整 HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiMenu(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        string $itemtpl = '',
-        int $deeplevel = 0,
-        OutputMode|string $mode = OutputMode::Html
-    ): array|string|JsonResponse {
-        return (new LayuiMenu($this))->render($myid, $selectedids, $disabledids, $itemtpl, $deeplevel, $mode);
-    }
-
-    /**
-     * 生成 layui 树组件输出（JSON 数据 / 完整 HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiTree(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        OutputMode|string $mode = OutputMode::Json
-    ): array|string|JsonResponse {
-        return (new LayuiTree($this))->render($myid, $selectedids, $disabledids, $mode);
-    }
-
-    /**
-     * 生成带场景选中规则的树形下拉输出（JSON 选项 / 完整 select HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiSelect(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        ?string $scene = null,
-        OutputMode|string $mode = OutputMode::Html
-    ): array|string|JsonResponse {
-        return (new LayuiSelect($this))->render($myid, $selectedids, $disabledids, $scene, $mode);
-    }
-
-    /**
-     * 生成 layui 树表组件输出（JSON 数据 / 完整 HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiTreeTable(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        OutputMode|string $mode = OutputMode::Json
-    ): array|string|JsonResponse {
-        return (new LayuiTreeTable($this))->render($myid, $selectedids, $disabledids, $mode);
-    }
-
-    /**
-     * 生成 layui 下拉菜单输出（JSON 数据 / 触发按钮+脚本 HTML / think-response 统一响应）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @return array<int|string, mixed>|string|JsonResponse
-     */
-    public function getLayuiDropdown(
-        int|string $myid,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        OutputMode|string $mode = OutputMode::Json
-    ): array|string|JsonResponse {
-        return (new LayuiDropdown($this))->render($myid, $selectedids, $disabledids, $mode);
     }
 
     /**

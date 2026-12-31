@@ -1,6 +1,6 @@
 # 介绍与安装
 
-`think-tree` 将包含主键与父级字段的二维数组转换为无限级树，提供通用 HTML 渲染、六个 layui 组件的三态输出，以及基于 `initearth/think-response` 的统一响应。
+`think-tree` 将包含主键与父级字段的二维数组转换为无限级树，提供通用 HTML 渲染、树形数组查询，以及基于 `initearth/think-response` 的统一响应。
 
 - 文档站：<https://initearth.github.io/think-tree/>
 - 仓库：<https://github.com/initearth/think-tree>
@@ -43,7 +43,6 @@ $data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray()
 
 ```php
 use InitEarth\ThinkTree\Tree;
-use InitEarth\ThinkTree\Layui\OutputMode;
 
 $data = [
     ['id' => 1, 'pid' => 0, 'title' => '一级栏目一', 'is_last' => 0],
@@ -61,11 +60,6 @@ echo $tree->getTreeUl(0, '<li value=@id>@name@childlist</li>');
 $treeData = $tree->getTreeArray(0);
 $list     = $tree->getTreeList($treeData);
 
-// layui 组件：JSON 结构 / 完整 HTML / 统一响应
-$data     = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
-$html     = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
-$response = $tree->getLayuiTree(0, [3], '', OutputMode::Response);
-
 // 通过 TreeResponse 返回统一响应
 return $tree->toResponse()->tree(0, '栏目树');
 ```
@@ -82,6 +76,6 @@ return $tree->toResponse()->tree(0, '栏目树');
 
 ## 下一步
 
-- [配置](./config.md)：模块配置项、不可变 `TreeConfig` 与运行时覆盖
-- [API 参考](./api.md)：完整方法签名、输出模式与占位符
-- [常用示例](./examples.md)：下拉框、叶子节点控制、layui 三态输出、统一响应与完整增删改查
+- [配置](./config.md)：默认配置项、不可变 `TreeConfig` 与运行时覆盖
+- [API 参考](./api.md)：完整方法签名与占位符
+- [常用示例](./examples.md)：下拉框、叶子节点控制、统一响应与完整增删改查

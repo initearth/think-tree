@@ -8,7 +8,6 @@ use BackedEnum;
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response as ThinkResponse;
 use InitEarth\ThinkTree\Tree;
-use InvalidArgumentException;
 
 /**
  * 树形数据统一响应封装。
@@ -83,62 +82,4 @@ final readonly class TreeResponse
         );
     }
 
-    /**
-     * 返回场景化的树形下拉选项 HTML 响应。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @param array<string, mixed>            $headers
-     * @param array<string, mixed>            $options
-     */
-    public function select(
-        int|string $myid = 0,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        ?string $scene = null,
-        string $message = '',
-        BackedEnum|int $code = 200,
-        array $headers = [],
-        array $options = []
-    ): JsonResponse {
-        return $this->success(
-            ['html' => $this->tree->getLayuiSelect($myid, $selectedids, $disabledids, $scene)],
-            $message,
-            $code,
-            $headers,
-            $options
-        );
-    }
-
-    /**
-     * 返回指定 layui 组件的数据或 HTML 响应。
-     *
-     * 支持 `tree`、`treeTable`、`dropdown`（返回节点数据）以及 `nav`、`menu`（返回 `['html' => ...]`）。
-     *
-     * @param array<int|string, mixed>|string $selectedids
-     * @param array<int|string, mixed>|string $disabledids
-     * @param array<string, mixed>            $headers
-     * @param array<string, mixed>            $options
-     */
-    public function layui(
-        string $component,
-        int|string $myid = 0,
-        mixed $selectedids = '',
-        mixed $disabledids = '',
-        string $message = '',
-        BackedEnum|int $code = 200,
-        array $headers = [],
-        array $options = []
-    ): JsonResponse {
-        $data = match ($component) {
-            'tree'      => $this->tree->getLayuiTree($myid, $selectedids, $disabledids),
-            'treeTable' => $this->tree->getLayuiTreeTable($myid, $selectedids, $disabledids),
-            'dropdown'  => $this->tree->getLayuiDropdown($myid, $selectedids, $disabledids),
-            'nav'       => ['html' => $this->tree->getLayuiNav($myid, $selectedids, $disabledids)],
-            'menu'      => ['html' => $this->tree->getLayuiMenu($myid, $selectedids, $disabledids)],
-            default     => throw new InvalidArgumentException(sprintf('不支持的 layui 组件：%s', $component)),
-        };
-
-        return $this->success($data, $message, $code, $headers, $options);
-    }
 }

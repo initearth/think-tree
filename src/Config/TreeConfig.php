@@ -16,20 +16,23 @@ final readonly class TreeConfig
     /** @var list<string> */
     public const array DEFAULT_ICON = ['│', '├', '└'];
 
-    /** @var array<string, string> 组件模块名 => 配置文件键名 */
-    private const array LAYUI_MODULES = [
-        'nav'        => 'layuinav',
-        'menu'       => 'layuimenu',
-        'tree'       => 'layuitree',
-        'tree_table' => 'layuitreetable',
-        'dropdown'   => 'layuidropdown',
-        'select'     => 'layuiselect',
+    /** @var array<string, string> 字段映射键 => 默认字段名 */
+    private const array DEFAULT_FIELDS = [
+        'id'      => 'id',
+        'pid'     => 'pid',
+        'title'   => 'title',
+        'is_last' => '',
     ];
 
-    /**
-     * @param array<string, array<string, mixed>> $layui
-     * @param list<string>                        $icon
-     */
+    /** @var array<string, string> 字段映射键 => 旧版配置键名 / 属性名 */
+    private const array FIELD_ALIASES = [
+        'id'      => 'idname',
+        'pid'     => 'pidname',
+        'title'   => 'title',
+        'is_last' => 'leaf_field',
+    ];
+
+    /** @param list<string> $icon */
     public function __construct(
         public string $idname = 'id',
         public string $pidname = 'pid',
@@ -38,7 +41,6 @@ final readonly class TreeConfig
         public bool $onlyleaf = false,
         public string $nbsp = '&nbsp;',
         public array $icon = self::DEFAULT_ICON,
-        public array $layui = [],
     ) {
     }
 
@@ -52,25 +54,20 @@ final readonly class TreeConfig
         /** @var array<string, mixed> $default */
         $default = is_array($config['default'] ?? null) ? $config['default'] : [];
 
-        $layui = [];
-        foreach (self::LAYUI_MODULES as $module => $key) {
-            $layui[$module] = is_array($config[$key] ?? null) ? $config[$key] : [];
-        }
-
-        $icon = $default['icon'] ?? null;
+        $fields = self::resolveFields($default);
+        $icon   = $default['icon'] ?? null;
         if (!is_array($icon) || count($icon) !== 3) {
             $icon = self::DEFAULT_ICON;
         }
 
         return new self(
-            idname: is_string($default['idname'] ?? null) ? $default['idname'] : 'id',
-            pidname: is_string($default['pidname'] ?? null) ? $default['pidname'] : 'pid',
-            title: is_string($default['title'] ?? null) ? $default['title'] : 'title',
-            leafField: is_string($default['leaf_field'] ?? null) ? $default['leaf_field'] : '',
+            idname: $fields['id'],
+            pidname: $fields['pid'],
+            title: $fields['title'],
+            leafField: $fields['is_last'],
             onlyleaf: is_bool($default['onlyleaf'] ?? null) ? $default['onlyleaf'] : false,
             nbsp: is_string($default['nbsp'] ?? null) ? $default['nbsp'] : '&nbsp;',
             icon: array_values(array_map(static fn (mixed $item): string => (string) $item, $icon)),
-            layui: $layui,
         );
     }
 
@@ -81,43 +78,55 @@ final readonly class TreeConfig
      */
     public function with(array $overrides = []): self
     {
-        $layui = $this->layui;
-        foreach (self::LAYUI_MODULES as $module => $key) {
-            $override = $overrides[$module] ?? $overrides[$key] ?? null;
-            if (is_array($override)) {
-                $layui[$module] = array_replace_recursive($layui[$module] ?? [], $override);
-            }
-        }
-
-        $icon = isset($overrides['icon']) && is_array($overrides['icon']) && count($overrides['icon']) === 3
+        $fields = self::resolveFields($overrides, $this);
+        $icon   = isset($overrides['icon']) && is_array($overrides['icon']) && count($overrides['icon']) === 3
             ? array_values(array_map(static fn (mixed $item): string => (string) $item, $overrides['icon']))
             : $this->icon;
 
         return new self(
-            idname: is_string($overrides['idname'] ?? null) ? $overrides['idname'] : $this->idname,
-            pidname: is_string($overrides['pidname'] ?? null) ? $overrides['pidname'] : $this->pidname,
-            title: is_string($overrides['title'] ?? null) ? $overrides['title'] : $this->title,
-            leafField: is_string($overrides['leaf_field'] ?? null) ? $overrides['leaf_field'] : $this->leafField,
+            idname: $fields['id'],
+            pidname: $fields['pid'],
+            title: $fields['title'],
+            leafField: $fields['is_last'],
             onlyleaf: is_bool($overrides['onlyleaf'] ?? null) ? $overrides['onlyleaf'] : $this->onlyleaf,
             nbsp: is_string($overrides['nbsp'] ?? null) ? $overrides['nbsp'] : $this->nbsp,
             icon: $icon,
-            layui: $layui,
         );
     }
 
     /**
-     * 获取 layui 模块配置。
+     * 解析 fields 映射，并兼容旧版 idname / pidname / title / leaf_field 键名；
+     * 旧版键名显式设置时优先于 fields 映射。
      *
-     * @return mixed $key 为空时返回整个模块配置数组
+     * @param array<string, mixed> $source
+     * @return array<string, string>
      */
-    public function getLayuiConfig(string $module, ?string $key = null, mixed $default = null): mixed
+    private static function resolveFields(array $source, ?self $base = null): array
     {
-        $config = $this->layui[$module] ?? [];
+        $fields = $base === null
+            ? self::DEFAULT_FIELDS
+            : [
+                'id'      => $base->idname,
+                'pid'     => $base->pidname,
+                'title'   => $base->title,
+                'is_last' => $base->leafField,
+            ];
 
-        if ($key === null) {
-            return $config;
+        $map = is_array($source['fields'] ?? null) ? $source['fields'] : [];
+        foreach (self::FIELD_ALIASES as $field => $key) {
+            $value = $map[$field] ?? $map[$key] ?? null;
+            if (is_string($value) && $value !== '') {
+                $fields[$field] = $value;
+            }
         }
 
-        return array_key_exists($key, $config) ? $config[$key] : $default;
+        foreach (self::FIELD_ALIASES as $field => $key) {
+            $value = $source[$key] ?? null;
+            if (is_string($value)) {
+                $fields[$field] = $value;
+            }
+        }
+
+        return $fields;
     }
 }

@@ -70,22 +70,62 @@ test('TreeConfig defaults and overrides', static function (): void {
     $defaults = TreeConfig::fromArray(require dirname(__DIR__) . '/config/think-tree.php');
     same('id', $defaults->idname);
     same('pid', $defaults->pidname);
+    same('title', $defaults->title);
+    same('is_last', $defaults->leafField);
     same(['│', '├', '└'], $defaults->icon);
-    same('<a href="@url">@name@badge</a>', $defaults->getLayuiConfig('nav', 'itemtpl'));
-    same('child', $defaults->getLayuiConfig('dropdown', 'children'));
-    same('fallback', $defaults->getLayuiConfig('unknown', 'key', 'fallback'));
 
-    $custom = $defaults->with(['idname' => 'cid', 'onlyleaf' => true, 'layuiselect' => ['leaf_field' => 'leaf']]);
+    $custom = $defaults->with(['idname' => 'cid', 'onlyleaf' => true, 'leaf_field' => '']);
     same('cid', $custom->idname);
     same(true, $custom->onlyleaf);
+    same('', $custom->leafField);
     same('id', $defaults->idname, 'original config stays immutable');
-    same('leaf', $custom->getLayuiConfig('select', 'leaf_field'));
-    same('<option value=@id @selected @disabled>@spacer@name</option>', $custom->getLayuiConfig('select', 'itemtpl'));
+});
+
+test('fields mapping and legacy key compatibility', static function (): void {
+    $config = TreeConfig::fromArray([
+        'default' => [
+            'fields' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'is_last' => 'leaf'],
+        ],
+    ]);
+    same('cid', $config->idname);
+    same('parent_id', $config->pidname);
+    same('name', $config->title);
+    same('leaf', $config->leafField);
+
+    $legacy = TreeConfig::fromArray([
+        'default' => [
+            'idname' => 'cid',
+            'pidname' => 'parent_id',
+            'title' => 'name',
+            'leaf_field' => 'leaf',
+        ],
+    ]);
+    same('cid', $legacy->idname);
+    same('parent_id', $legacy->pidname);
+    same('name', $legacy->title);
+    same('leaf', $legacy->leafField);
+
+    $merged = $config->with(['fields' => ['id' => 'key'], 'leaf_field' => '']);
+    same('key', $merged->idname);
+    same('parent_id', $merged->pidname);
+    same('', $merged->leafField, 'legacy key overrides fields mapping');
+    same('cid', $config->idname, 'original config stays immutable');
+
+    Request::reset();
+    Config::reset();
+    $tree = (new Tree(['fields' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'is_last' => 'leaf']]))
+        ->init([
+            ['cid' => 1, 'parent_id' => 0, 'name' => 'Root', 'leaf' => 0],
+            ['cid' => 2, 'parent_id' => 1, 'name' => 'Child', 'leaf' => 1],
+        ]);
+    same([2], array_keys($tree->getChild(1)));
+    same('Root', $tree->getParents(2)[0]['name']);
+    contains('<option value=2  >&nbsp;└Child</option>', $tree->getTree(0, '<option value=@cid @selected @disabled>@spacer@name</option>'));
 });
 
 test('Service merges app config and registers TreeConfig', static function (): void {
     Config::reset();
-    Config::set(['default' => ['idname' => 'cid'], 'layuinav' => ['itemtpl' => '<a>@name</a>']], TreeConfig::KEY);
+    Config::set(['default' => ['fields' => ['id' => 'cid']]], TreeConfig::KEY);
 
     $app = new class {
         public object $config;
@@ -113,8 +153,7 @@ test('Service merges app config and registers TreeConfig', static function (): v
         $resolved = Container::getInstance()->make(TreeConfig::class);
         same(true, $resolved instanceof TreeConfig);
         same('cid', $resolved->idname);
-        same('<a>@name</a>', $resolved->getLayuiConfig('nav', 'itemtpl'));
-        same('children', $resolved->getLayuiConfig('tree', 'children'));
+        same('is_last', $resolved->leafField, 'package defaults remain merged');
     } finally {
         Container::reset();
         Config::reset();
@@ -192,7 +231,6 @@ test('getCurrentId merges into selection', static function (): void {
     Request::$params = ['id' => '3'];
     same(3, $tree->getCurrentId());
     contains('<option value=3 selected >', $tree->getTree(0));
-    contains('layui-this', $tree->getLayuiNav(0));
     Request::$params = ['id' => 'abc'];
     same(null, $tree->getCurrentId());
 });
@@ -246,69 +284,6 @@ test('getTreeSpecial and array helpers', static function (): void {
     same(2, count($zero->getTreeList($zero->getTreeArray(0))), 'id=0 node is preserved');
 });
 
-test('LayuiNav output', static function (): void {
-    $tree = (new Tree())->init([
-        ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index'],
-        ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => ''],
-        ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
-        ['id' => 4, 'pid' => 2, 'title' => '分类管理', 'url' => '/admin/category', 'badge' => 'dot'],
-        ['id' => 5, 'pid' => 0, 'title' => '禁用项', 'url' => '/admin/disabled'],
-    ]);
-    $html = $tree->getLayuiNav(0, [3], [5]);
-    contains('<li class="layui-nav-item"><a href="/admin/index">控制台</a></li>', $html);
-    contains('<li class="layui-nav-item layui-nav-itemed"><a href="javascript:;">内容管理</a>', $html);
-    contains('<dd class="layui-this"><a href="/admin/article">文章管理</a></dd>', $html);
-    contains('<dd><a href="/admin/category">分类管理<span class="layui-badge-dot"></span></a></dd>', $html);
-    contains('<li class="layui-nav-item layui-disabled"><a href="javascript:;">禁用项</a></li>', $html);
-});
-
-test('LayuiMenu output and safe lay-options', static function (): void {
-    $tree = (new Tree())->init([
-        ['id' => 1, 'pid' => 0, 'title' => '控制台', 'url' => '/admin/index', 'badge' => '<b>8</b>'],
-        ['id' => 2, 'pid' => 0, 'title' => '内容管理', 'url' => '', 'allow_spread' => false],
-        ['id' => 3, 'pid' => 2, 'title' => '文章管理', 'url' => '/admin/article'],
-        ['id' => 5, 'pid' => 0, 'title' => '系统', 'url' => '', 'menu_type' => 'parent'],
-        ['id' => 6, 'pid' => 5, 'title' => '配置', 'url' => '/admin/config'],
-    ]);
-    $html = $tree->getLayuiMenu(0, [3]);
-    contains('lay-options="{&quot;id&quot;:1}"', $html);
-    contains('<span class="layui-badge">&lt;b&gt;8&lt;/b&gt;</span>', $html);
-    contains('lay-options="{&quot;id&quot;:2,&quot;type&quot;:&quot;group&quot;,&quot;isAllowSpread&quot;:false}"', $html);
-    contains('layui-menu-item-down', $html);
-    contains('layui-menu-item-checked', $html);
-    contains('layui-menu-item-parent', $html);
-    contains('&quot;isAllowSpread&quot;:false', $html);
-    notContains('<b>8</b>', $html);
-});
-
-test('Layui data components', static function (): void {
-    $tree = makeTree(['layuidropdown' => ['children' => 'child']]);
-    $treeData = $tree->getLayuiTree(0, [3], [4]);
-    same(2, count($treeData));
-    same(true, $treeData[0]['spread'], 'parent expands when descendant selected');
-    same(true, $treeData[0]['children'][0]['checked']);
-    same(true, $treeData[0]['children'][1]['disabled']);
-
-    $tableData = $tree->getLayuiTreeTable(0, [6]);
-    same(true, $tableData[0]['spread'], 'parent expands when descendant selected');
-
-    $dropdown = $tree->getLayuiDropdown(0);
-    same('group', $dropdown[0]['type']);
-    same('二级栏目一', $dropdown[0]['child'][0]['title']);
-});
-
-test('LayuiSelect scene rules', static function (): void {
-    $tree = makeTree();
-    $index = $tree->getLayuiSelect(0, '', '', 'index');
-    contains('<option value=1  disabled>', $index);
-    contains('<option value=3  >', $index);
-
-    Request::$action = 'add';
-    $form = $tree->getLayuiSelect(0, '', '', null);
-    contains('<option value=1  >', $form);
-    contains('<option value=3  disabled>', $form);
-});
-
 test('unified response via think-response', static function (): void {
     $tree = makeTree();
     try {
@@ -338,121 +313,12 @@ test('unified response via think-response', static function (): void {
         same(7, count($listRes->payload));
         same(' 一级栏目一', $listRes->payload[0]['title']);
 
-        $selectRes = $res->select(0, '', '', 'index');
-        contains('<option value=1  disabled>', $selectRes->payload['html']);
-
-        $layuiRes = $res->layui('tree', 0, [3]);
-        same(true, $layuiRes->payload[0]['children'][0]['checked']);
-
-        $navRes = $res->layui('nav', 0);
-        same(true, is_string($navRes->payload['html']));
-
         $custom = $res->success(['ok' => true], '自定义');
         same(['ok' => true], $custom->payload);
         same('自定义', $custom->message);
-
-        try {
-            $res->layui('unknown');
-            throw new RuntimeException('expected InvalidArgumentException for unsupported component');
-        } catch (InvalidArgumentException) {
-            // 非法组件名应明确报错
-        }
     } finally {
         Container::reset();
     }
-});
-
-test('three output modes for all six layui components', static function (): void {
-    Container::getInstance()->instance(
-        Initearth\ThinkResponse\Response::class,
-        new Initearth\ThinkResponse\Response()
-    );
-
-    try {
-        $tree = makeTree(['layuiselect' => ['name' => 'pid']]);
-
-        // LayuiNav
-        $navJson = $tree->getLayuiNav(0, [3], '', '', 0, InitEarth\ThinkTree\Layui\OutputMode::Json);
-        same(1, $navJson[0]['id']);
-        same('二级栏目一', $navJson[0]['children'][0]['title']);
-        $navHtml = $tree->getLayuiNav(0, [3], '', '', 0, 'html');
-        contains('<ul class="layui-nav" lay-filter="nav-0">', $navHtml);
-        contains('layui-nav-itemed', $navHtml);
-        contains('</ul><script>layui.use("element", function(){ layui.element.render("nav", "nav-0"); });</script>', $navHtml);
-        $navRes = $tree->getLayuiNav(0, [3], '', '', 0, 'response');
-        same(true, $navRes instanceof Initearth\ThinkResponse\http\JsonResponse);
-        same($navJson, $navRes->payload);
-
-        // LayuiMenu
-        $menuJson = $tree->getLayuiMenu(0, [3], '', '', 0, 'json');
-        same('group', $menuJson[0]['type']);
-        $menuHtml = $tree->getLayuiMenu(0, [3], '', '', 0, 'html');
-        contains('<ul class="layui-menu" lay-filter="menu-0">', $menuHtml);
-        contains('lay-options=', $menuHtml);
-        contains('</ul><script>layui.use("dropdown");</script>', $menuHtml);
-        $menuRes = $tree->getLayuiMenu(0, [3], '', '', 0, 'response');
-        same($menuJson, $menuRes->payload);
-
-        // LayuiTree
-        $treeJson = $tree->getLayuiTree(0, [3], '', 'json');
-        same(true, $treeJson[0]['children'][0]['checked']);
-        $treeHtml = $tree->getLayuiTree(0, [3], '', 'html');
-        contains('<div id="tree-0" class="layui-tree-container" lay-filter="tree-0"></div>', $treeHtml);
-        contains('layui.use("tree", function(){ layui.tree.render(', $treeHtml);
-        contains('"checked":true', $treeHtml);
-        $treeRes = $tree->getLayuiTree(0, [3], '', 'response');
-        same($treeJson, $treeRes->payload);
-
-        // LayuiTreeTable
-        $tableJson = $tree->getLayuiTreeTable(0, [3], '', 'json');
-        same(2, count($tableJson));
-        $tableHtml = $tree->getLayuiTreeTable(0, [3], '', 'html');
-        contains('<table id="tree_table-0" lay-filter="tree_table-0"></table>', $tableHtml);
-        contains('layui.use("treeTable", function(){ layui.treeTable.render(', $tableHtml);
-        contains('"cols":[{"field":"title"', $tableHtml);
-        $tableRes = $tree->getLayuiTreeTable(0, [3], '', 'response');
-        same($tableJson, $tableRes->payload);
-
-        // LayuiDropdown
-        $dropdownJson = $tree->getLayuiDropdown(0, [3], '', 'json');
-        same('group', $dropdownJson[0]['type']);
-        same('二级栏目一', $dropdownJson[0]['child'][0]['title']);
-        $dropdownHtml = $tree->getLayuiDropdown(0, [3], '', 'html');
-        contains('<button id="dropdown-0" type="button" class="layui-btn layui-btn-primary" lay-filter="dropdown-0">菜单</button>', $dropdownHtml);
-        contains('layui.use("dropdown", function(){ layui.dropdown.render(', $dropdownHtml);
-        $dropdownRes = $tree->getLayuiDropdown(0, [3], '', 'response');
-        same($dropdownJson, $dropdownRes->payload);
-
-        // LayuiSelect
-        $selectJson = $tree->getLayuiSelect(0, '', '', 'index', 'json');
-        same(true, $selectJson[0]['disabled']);
-        same(false, $selectJson[0]['children'][0]['disabled']);
-        same('二级栏目一', $selectJson[0]['children'][0]['title']);
-        $selectHtml = $tree->getLayuiSelect(0, '', '', 'index', 'html');
-        contains('<select name="pid" id="select-0">', $selectHtml);
-        contains('<option value=1  disabled>', $selectHtml);
-        contains('</select>', $selectHtml);
-        $selectRes = $tree->getLayuiSelect(0, '', '', 'index', 'response');
-        same($selectJson, $selectRes->payload);
-
-        try {
-            $tree->getLayuiTree(0, '', '', 'unknown');
-            throw new RuntimeException('expected ValueError for unknown output mode');
-        } catch (ValueError) {
-            // 非法输出模式应报错
-        }
-    } finally {
-        Container::reset();
-    }
-});
-
-test('layui html scripts escape dangerous node content', static function (): void {
-    $tree = (new Tree())->init([
-        ['id' => 1, 'pid' => 0, 'title' => '</script><img src=x onerror=alert(1)>', 'url' => '/admin/index'],
-    ]);
-    $html = $tree->getLayuiTree(0, '', '', 'html');
-    notContains('</script><img', $html);
-    contains('\\u003C/script\\u003E', $html);
 });
 
 test('large dataset stays fast', static function (): void {

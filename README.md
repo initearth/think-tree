@@ -4,7 +4,7 @@
 [![PHP Version](https://img.shields.io/packagist/php-v/initearth/think-tree.svg)](https://packagist.org/packages/initearth/think-tree)
 [![License](https://img.shields.io/packagist/l/initearth/think-tree.svg)](https://packagist.org/packages/initearth/think-tree)
 
-面向 ThinkPHP 8.1 的树型结构工具包：将包含主键与父级字段的二维数组转换为无限级树，提供 HTML 渲染、layui 组件输出、统一响应与树/父级/子孙查询。
+面向 ThinkPHP 8.1 的树型结构工具包：将包含主键与父级字段的二维数组转换为无限级树，提供 HTML 渲染、统一响应与树/父级/子孙查询。
 
 - 文档站：<https://initearth.github.io/think-tree/>
 - 仓库：<https://github.com/initearth/think-tree>
@@ -13,10 +13,9 @@
 
 - **一次索引，O(1) 定位**：`init()` 构建按父级分组的索引，递归渲染与查询不再重复扫描全量数据
 - **多种输出**：树形下拉、`ul` 列表、后台菜单、树形数组、扁平缩进列表
-- **六个 layui 组件三态输出**：`nav`、`menu`、`select`、`tree`、`treeTable`、`dropdown` 均支持 layui JSON、完整 layui HTML、think-response 统一响应
 - **统一响应**：`Tree::toResponse()` 复用当前树数据，通过 `initearth/think-response` 输出统一 JSON 结构
 - **原生服务接入**：`InitEarth\ThinkTree\Service` 自动合并配置并向容器注册不可变 `TreeConfig`
-- **PHP 8.4 严格类型**：全量 `declare(strict_types=1)`、完整类型标注、循环引用保护、HTML/JS 安全转义
+- **PHP 8.4 严格类型**：全量 `declare(strict_types=1)`、完整类型标注、循环引用保护
 - **当前栏目自动高亮**：自动读取请求 URL 中 `id` 参数并合并到选中集合
 
 ## 环境要求
@@ -53,11 +52,9 @@ $tree = Tree::instance()->init($data);
 // 树形下拉框
 echo $tree->getTree(0);
 
-// layui 树组件完整 HTML（容器 + 渲染脚本）
-echo $tree->getLayuiTree(0, [3], '', 'html');
-
-// 直接返回 think-response 统一响应
-return $tree->getLayuiTree(0, [3], '', 'response');
+// 树形数组与统一响应
+$treeData = $tree->getTreeArray(0);
+return $tree->toResponse()->tree(0, '栏目树');
 ```
 
 数据表通常至少需要 `id`、`pid`、`title` 字段；`is_last` 可选，用于精确标记最终栏目：
@@ -74,11 +71,12 @@ $data = Db::name('category')->field('id,pid,title,is_last')->select()->toArray()
 // config/think-tree.php
 return [
     'default' => [
+        'fields' => [
+            'id'      => 'cid',
+            'pid'     => 'parent_id',
+            'is_last' => 'is_last',
+        ],
         'onlyleaf' => true,
-        'leaf_field' => 'is_last',
-    ],
-    'layuiselect' => [
-        'name' => 'pid',
     ],
 ];
 ```
@@ -88,22 +86,15 @@ return [
 ```php
 return [
     'default' => [
-        'idname'     => 'id',
-        'pidname'    => 'pid',
-        'title'      => 'title',
-        'leaf_field' => '',
+        'fields' => [
+            'id'      => 'id',
+            'pid'     => 'pid',
+            'title'   => 'title',
+            'is_last' => 'is_last',
+        ],
         'onlyleaf'   => false,
         'nbsp'       => '&nbsp;',
         'icon'       => ['│', '├', '└'],
-    ],
-    'layuinav'      => ['itemtpl' => '<a href="@url">@name@badge</a>'],
-    'layuimenu'     => ['itemtpl' => '<a href="@url">@name@badge</a>'],
-    'layuitree'     => ['children' => 'children'],
-    'layuitreetable'=> ['children' => 'children'],
-    'layuidropdown' => ['children' => 'child'],
-    'layuiselect'   => [
-        'itemtpl'    => '<option value=@id @selected @disabled>@spacer@name</option>',
-        'leaf_field' => 'is_last',
     ],
 ];
 ```
@@ -112,13 +103,12 @@ return [
 
 | 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `idname` | string | `id` | 主键字段名；修改后模板占位符需使用 `@新字段名` |
-| `pidname` | string | `pid` | 父级字段名 |
-| `title` | string | `title` | 名称字段名，模板中始终可用 `@name` 访问 |
-| `leaf_field` | string | `''` | 最终栏目判断字段，如 `is_last`；留空时按是否存在子级判断 |
+| `fields` | array | `['id' => 'id', 'pid' => 'pid', 'title' => 'title', 'is_last' => 'is_last']` | 数据字段映射：`id` 主键、`pid` 父级、`title` 名称、`is_last` 最终栏目字段（留空时按是否存在子级判断） |
 | `onlyleaf` | bool | `false` | 为 `true` 时非最终栏目在 `getTree()` 中输出 `disabled` |
 | `nbsp` | string | `&nbsp;` | 树形缩进空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 竖线、分支、末枝修饰符，可替换为图片标签 |
+
+旧版 `idname`、`pidname`、`title`、`leaf_field` 键名仍兼容，显式设置时优先于 `fields` 对应项。
 
 ### 运行时覆盖
 
@@ -126,9 +116,12 @@ return [
 
 ```php
 $tree = new Tree([
-    'idname'  => 'cid',
-    'pidname' => 'parent_id',
-    'title'   => 'name',
+    'fields' => [
+        'id'      => 'cid',
+        'pid'     => 'parent_id',
+        'title'   => 'name',
+        'is_last' => 'is_last',
+    ],
     'onlyleaf' => true,
 ]);
 
@@ -163,7 +156,6 @@ $tree   = app(Tree::class);
 | `instance(TreeConfig\|array $config = []): static` | 获取单例 | `Tree` |
 | `init(array $arr = [], ...): static` | 设置数据并重建索引 | `Tree` |
 | `getConfig(): TreeConfig` | 获取不可变配置 | `TreeConfig` |
-| `getLayuiConfig(string $module, ?string $key = null, mixed $default = null): mixed` | 读取 layui 模块配置 | `mixed` |
 | `getChild(int\|string $myid): array` | 直属子级，键为子级 ID | `array` |
 | `getChildren(int\|string $myid, bool $withself = false): array` | 所有子孙节点（深度优先） | `array` |
 | `getChildrenIds(int\|string $myid, bool $withself = false): array` | 所有子孙 ID | `array` |
@@ -185,41 +177,6 @@ $tree   = app(Tree::class);
 
 模板使用 `strtr()` 替换：每个节点字段生成 `@字段名`，始终提供 `@name` 别名；另有 `@selected`、`@disabled`、`@spacer`、`@childlist` 及 `getTreeMenu()` 专用占位符。
 
-### layui 三种输出模式
-
-`getLayuiNav()`、`getLayuiMenu()`、`getLayuiSelect()`、`getLayuiTree()`、`getLayuiTreeTable()`、`getLayuiDropdown()` 最后一个参数为 `OutputMode|string $mode`：
-
-| 模式 | 返回 | 说明 |
-| --- | --- | --- |
-| `OutputMode::Json` / `'json'` | `array` | 符合 layui 规范的 JSON 数据结构 |
-| `OutputMode::Html` / `'html'` | `string` | 完整 layui HTML（容器、循环项与渲染脚本） |
-| `OutputMode::Response` / `'response'` | `JsonResponse` | think-response 统一响应，`data` 为 JSON 结构 |
-
-默认值：`tree`、`treeTable`、`dropdown` 为 `Json`；`nav`、`menu`、`select` 为 `Html`。
-
-| 方法 | `Json` 结构 | `Html` 结构 |
-| --- | --- | --- |
-| `getLayuiNav` | 归一化嵌套节点 | `<ul class="layui-nav">` + `<li>/<dd>` + `element.render('nav')` |
-| `getLayuiMenu` | 含 `type`/`templet` 的节点 | `<ul class="layui-menu">` + `<li>` |
-| `getLayuiSelect` | `{value,title,selected,disabled,children}` | `<select>` + `<option>` |
-| `getLayuiTree` | layui tree 节点数组 | `<div>` 容器 + `layui.tree.render()` |
-| `getLayuiTreeTable` | layui treeTable 节点数组 | `<table>` 容器 + `layui.treeTable.render()` |
-| `getLayuiDropdown` | layui dropdown 节点数组 | 触发 `<button>` + `layui.dropdown.render()` |
-
-```php
-use InitEarth\ThinkTree\Layui\OutputMode;
-
-$data     = $tree->getLayuiTree(0, [3], '', OutputMode::Json);
-$html     = $tree->getLayuiTree(0, [3], '', OutputMode::Html);
-$response = $tree->getLayuiTree(0, [3], '', OutputMode::Response);
-
-// 位置参数传模式时，注意 nav/menu/select 的第 4 个参数分别是 $itemtpl/$itemtpl/$scene
-$html = $tree->getLayuiSelect(0, [3], '', 'index', OutputMode::Html);
-$html = $tree->getLayuiNav(0, [3], '', '', 0, OutputMode::Html);
-```
-
-脚本中的节点数据经 `JSON_HEX_*` 转义，避免内容破坏 `<script>` 标签；容器 ID、`lay-filter`、按钮文案、表格列等可通过各 layui 模块配置覆盖。
-
 ### 统一响应
 
 `$tree->toResponse()` 返回 `InitEarth\ThinkTree\Response\TreeResponse`，复用当前数据和配置，经 `think-response` 输出统一 JSON：
@@ -230,9 +187,6 @@ $res  = $tree->toResponse();
 
 return $res->tree(0, '栏目树');                    // 树形数组
 return $res->list(0);                             // 带缩进的扁平列表
-return $res->select(0, '', '', 'index');          // 下拉选项 HTML（data.html）
-return $res->layui('tree', 0);                    // layui tree/treeTable/dropdown 数据
-return $res->layui('nav', 0);                     // layui nav/menu HTML（data.html）
 return $res->success(['total' => count($data)]);  // 任意数据
 ```
 
@@ -242,8 +196,7 @@ return $res->success(['total' => count($data)]);  // 任意数据
 
 所有涉及选中状态的方法会自动读取请求中 `idname` 对应的数值参数（默认 `id`），并合并到 `$selectedids`；仅数值参与匹配，支持路由参数与查询参数。
 
-- `onlyleaf = true`：`getTree()` 中非最终栏目输出 `disabled`；默认按是否存在子级判断，配置 `leaf_field` 后优先读该字段
-- `getLayuiSelect()` 按操作场景套用 `is_last` 规则：`index` 禁用 `is_last = 0`（只能选最终栏目），`add`/`edit`/`create`/`update` 禁用 `is_last = 1`（只能选非最终栏目）；可显式传第 4 个参数 `'index'` 或 `'form'`，CLI 默认 `'index'`
+- `onlyleaf = true`：`getTree()` 中非最终栏目输出 `disabled`；默认按是否存在子级判断，配置 `fields.is_last` 后优先读该字段
 
 ## 开发
 
