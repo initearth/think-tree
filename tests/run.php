@@ -316,6 +316,19 @@ test('render supports html, json data and json string', static function (): void
     }
 });
 
+test('OutputMode::fromInput and Template placeholders', static function (): void {
+    same(InitEarth\ThinkTree\OutputMode::Json, InitEarth\ThinkTree\OutputMode::fromInput(' JSON '));
+    same(InitEarth\ThinkTree\OutputMode::JsonString, InitEarth\ThinkTree\OutputMode::fromInput(InitEarth\ThinkTree\OutputMode::JsonString));
+
+    $placeholders = InitEarth\ThinkTree\Support\Template::placeholders(
+        ['id' => 3, 'title' => '栏目', 'childlist' => []],
+        'title',
+        ['selected' => 'selected', 'spacer' => '└'],
+        ['childlist' => true]
+    );
+    same(['@id' => '3', '@title' => '栏目', '@selected' => 'selected', '@spacer' => '└', '@name' => '栏目'], $placeholders);
+});
+
 test('unified response via think-response', static function (): void {
     $tree = makeTree();
     try {

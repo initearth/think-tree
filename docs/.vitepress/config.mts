@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   lang: 'zh-CN',
   title: 'think-tree',
-  description: 'ThinkPHP 8 树型结构工具包，支持无限级分类、layui 三态输出与 think-response 统一响应。',
+  description: 'ThinkPHP 8 树型结构工具包，支持无限级分类、HTML/JSON/JSON 字符串输出与 think-response 统一响应。',
   base: '/think-tree/',
   lastUpdated: true,
   head: [

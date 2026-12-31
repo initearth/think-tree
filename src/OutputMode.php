@@ -17,4 +17,12 @@ enum OutputMode: string
 
     /** 树形结构 JSON 字符串 */
     case JsonString = 'json_string';
+
+    /**
+     * 将枚举或字符串解析为输出模式，非法模式抛出 ValueError。
+     */
+    public static function fromInput(self|string $mode): self
+    {
+        return $mode instanceof self ? $mode : self::from(strtolower(trim($mode)));
+    }
 }

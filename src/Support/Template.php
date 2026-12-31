@@ -13,19 +13,34 @@ final class Template
      * 将节点数组转换为 @字段名 => 字符串值 的占位符映射，并始终提供 @name 别名。
      *
      * @param array<string, mixed> $item
+     * @param array<string, mixed> $extra 额外占位符（如 selected / disabled / spacer）
+     * @param array<string, true>  $skip  跳过的字段名（同时作用于 $item 与 $extra）
      * @return array<string, string>
      */
-    public static function placeholders(array $item, string $titleField): array
-    {
+    public static function placeholders(
+        array $item,
+        string $titleField,
+        array $extra = [],
+        array $skip = []
+    ): array {
         $placeholders = [];
         foreach ($item as $key => $value) {
-            if (is_scalar($value) || $value === null) {
+            if (!isset($skip[$key]) && (is_scalar($value) || $value === null)) {
                 $placeholders['@' . $key] = (string) $value;
             }
         }
 
-        if (array_key_exists($titleField, $item) && (is_scalar($item[$titleField]) || $item[$titleField] === null)) {
-            $placeholders['@name'] = (string) $item[$titleField];
+        foreach ($extra as $key => $value) {
+            if (!isset($skip[$key])) {
+                $placeholders['@' . $key] = (string) $value;
+            }
+        }
+
+        if (!isset($skip[$titleField]) && array_key_exists($titleField, $item)) {
+            $value = $item[$titleField];
+            if (is_scalar($value) || $value === null) {
+                $placeholders['@name'] = (string) $value;
+            }
         }
 
         return $placeholders;
