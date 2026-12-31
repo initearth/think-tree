@@ -23,6 +23,7 @@
 | `getTreeSpecial(...): string` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray(int\|string $myid, string $itemprefix = ''): array` | 树形数组 | `array` |
 | `getTreeList(array $data = [], ?string $field = null): array` | 展开为扁平缩进数组 | `array` |
+| `render(OutputMode\|string $mode = OutputMode::Html, int\|string $myid = 0, array $options = []): array\|string` | 统一输出 HTML / JSON 数据 / JSON 字符串 | `array\|string` |
 
 ::: tip 当前栏目自动高亮
 所有涉及选中状态的方法会自动读取请求中 `idname` 对应的数值参数（默认 `id`，支持路由参数与查询参数），并合并到 `$selectedids`，无需手动传入当前栏目 ID。仅数值参与匹配。
@@ -195,6 +196,43 @@ public function getTreeList(array $data = [], ?string $field = null): array
 ```
 
 `getTreeArray()` 生成树形数组，每个节点附加 `spacer` 缩进前缀和 `childlist` 子级数组。`getTreeList()` 将其展开为二维数组，`$field` 指定的字段会拼接 `spacer` 并附加 `haschild` 标记；留空时使用配置的名称字段。
+
+## 输出模式
+
+```php
+public function render(
+    OutputMode|string $mode = OutputMode::Html,
+    int|string $myid = 0,
+    array $options = []
+): array|string
+```
+
+统一输出入口，支持 `InitEarth\ThinkTree\OutputMode` 枚举或字符串（`'html'`、`'json'`、`'json_string'`，亦接受 `'json-string'`）；非法模式抛出 `ValueError`。
+
+| 模式 | 返回 | 说明 |
+| --- | --- | --- |
+| `OutputMode::Html` / `'html'` | `string` | `getTree()` 生成的树形下拉 HTML |
+| `OutputMode::Json` / `'json'` | `array` | `getTreeArray()` 生成的树形数组（JSON 数据） |
+| `OutputMode::JsonString` / `'json_string'` | `string` | 上述数组的 JSON 字符串 |
+
+`$options` 可用键：
+
+| 键 | 适用模式 | 说明 |
+| --- | --- | --- |
+| `itemtpl` | Html | 子级项模板，默认 `<option value=@id @selected @disabled>@spacer@name</option>` |
+| `selectedids` | Html | 选中 ID，支持数组或逗号分隔字符串 |
+| `disabledids` | Html | 禁用 ID，支持数组或逗号分隔字符串 |
+| `toptpl` | Html | 顶级项模板 |
+| `itemprefix` | 全部 | 缩进前缀 |
+| `json_flags` | JsonString | `json_encode()` 标志，默认 `JSON_UNESCAPED_UNICODE \| JSON_UNESCAPED_SLASHES \| JSON_THROW_ON_ERROR` |
+
+```php
+use InitEarth\ThinkTree\OutputMode;
+
+echo $tree->render(OutputMode::Html, 0, ['selectedids' => [3]]);
+$data = $tree->render('json');
+$json = $tree->render('json_string');
+```
 
 ## 模板占位符
 

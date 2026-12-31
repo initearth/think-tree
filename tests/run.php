@@ -284,6 +284,33 @@ test('getTreeSpecial and array helpers', static function (): void {
     same(2, count($zero->getTreeList($zero->getTreeArray(0))), 'id=0 node is preserved');
 });
 
+test('render supports html, json data and json string', static function (): void {
+    $tree = makeTree();
+
+    $html = $tree->render(InitEarth\ThinkTree\OutputMode::Html, 0, ['selectedids' => [3]]);
+    same(true, is_string($html));
+    contains('<option value=3 selected >&nbsp;├二级栏目一</option>', $html);
+
+    $data = $tree->render('json');
+    same($tree->getTreeArray(0), $data);
+
+    $json = $tree->render('json_string');
+    same(true, is_string($json));
+    same($data, json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    contains('一级栏目一', $json);
+
+    $custom = $tree->render(InitEarth\ThinkTree\OutputMode::JsonString, 0, ['json_flags' => JSON_THROW_ON_ERROR]);
+    same(true, is_string($custom));
+    same($data, json_decode($custom, true, 512, JSON_THROW_ON_ERROR));
+
+    try {
+        $tree->render('unknown');
+        throw new RuntimeException('expected ValueError for unknown output mode');
+    } catch (ValueError) {
+        // 非法输出模式应报错
+    }
+});
+
 test('unified response via think-response', static function (): void {
     $tree = makeTree();
     try {

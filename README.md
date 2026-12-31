@@ -174,8 +174,29 @@ $tree   = app(Tree::class);
 | `getTreeSpecial(...): string` | 按禁用状态使用不同模板 | `string` |
 | `getTreeArray(int\|string $myid, string $itemprefix = ''): array` | 带 `spacer`/`childlist` 的树形数组 | `array` |
 | `getTreeList(array $data = [], ?string $field = null): array` | 展开为带缩进的二维数组 | `array` |
+| `render(OutputMode\|string $mode = OutputMode::Html, int\|string $myid = 0, array $options = []): array\|string` | 统一输出 HTML / JSON 数据 / JSON 字符串 | `array\|string` |
 
 模板使用 `strtr()` 替换：每个节点字段生成 `@字段名`，始终提供 `@name` 别名；另有 `@selected`、`@disabled`、`@spacer`、`@childlist` 及 `getTreeMenu()` 专用占位符。
+
+### 输出模式
+
+`InitEarth\ThinkTree\OutputMode` 提供三种模式，可直接传枚举或字符串（`'html'`、`'json'`、`'json_string'`，亦接受 `'json-string'`）：
+
+| 模式 | 返回 | 说明 |
+| --- | --- | --- |
+| `OutputMode::Html` | `string` | `getTree()` 生成的树形下拉 HTML |
+| `OutputMode::Json` | `array` | `getTreeArray()` 生成的树形数组（JSON 数据） |
+| `OutputMode::JsonString` | `string` | 上述数组的 JSON 字符串，默认 `JSON_UNESCAPED_UNICODE \| JSON_UNESCAPED_SLASHES \| JSON_THROW_ON_ERROR` |
+
+```php
+use InitEarth\ThinkTree\OutputMode;
+
+echo $tree->render(OutputMode::Html, 0, ['selectedids' => [3]]);
+$data = $tree->render('json');
+$json = $tree->render('json_string');
+```
+
+`$options` 支持 `itemtpl`、`selectedids`、`disabledids`、`itemprefix`、`toptpl`（HTML 模式）以及 `itemprefix`、`json_flags`（JSON 模式）。非法模式抛出 `ValueError`。
 
 ### 统一响应
 

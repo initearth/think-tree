@@ -245,6 +245,25 @@ $childrenIds = $tree->getChildrenIds(1);    // 获取某节点的全部子孙 ID
 先从数据库一次性取出全部分类数据并缓存，再交给 `init()` 使用，避免在递归过程中反复查询数据库。
 :::
 
+## 输出 HTML / JSON 数据 / JSON 字符串
+
+通过 `render()` 使用同一份树数据输出三种形式：
+
+```php
+use InitEarth\ThinkTree\OutputMode;
+
+// HTML 字符串（树形下拉）
+echo $tree->render(OutputMode::Html, 0, ['selectedids' => [3]]);
+
+// JSON 数据（PHP 数组，可直接交给前端或 unified response）
+$data = $tree->render('json');
+
+// JSON 字符串
+$json = $tree->render('json_string');
+header('Content-Type: application/json; charset=utf-8');
+echo $json;
+```
+
 ## 统一响应
 
 控制器中可通过 `toResponse()` 直接返回 `initearth/think-response` 的统一 JSON 结构（宿主需注册 `Initearth\ThinkResponse\Service`）：

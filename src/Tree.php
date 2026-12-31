@@ -13,6 +13,7 @@ use InitEarth\ThinkTree\Support\Url;
 use think\Container;
 use think\facade\Config;
 use think\facade\Request;
+use JsonException;
 use LogicException;
 use Throwable;
 
@@ -89,6 +90,43 @@ class Tree
         }
 
         return new TreeResponse($this, $service);
+    }
+
+    /**
+     * 按指定模式输出树形结构：HTML、JSON 数据（数组）或 JSON 字符串。
+     *
+     * @param array<string, mixed> $options HTML 选项：itemtpl、selectedids、disabledids、itemprefix、toptpl；
+     *                                      JSON 选项：itemprefix、json_flags
+     */
+    public function render(
+        OutputMode|string $mode = OutputMode::Html,
+        int|string $myid = 0,
+        array $options = []
+    ): array|string {
+        $mode = $this->resolveMode($mode);
+        if ($mode === OutputMode::Html) {
+            return $this->getTree(
+                $myid,
+                (string) ($options['itemtpl'] ?? '<option value=@id @selected @disabled>@spacer@name</option>'),
+                $options['selectedids'] ?? '',
+                $options['disabledids'] ?? '',
+                (string) ($options['itemprefix'] ?? ''),
+                (string) ($options['toptpl'] ?? '')
+            );
+        }
+
+        $data = $this->getTreeArray($myid, (string) ($options['itemprefix'] ?? ''));
+        if ($mode === OutputMode::Json) {
+            return $data;
+        }
+
+        $flags   = (int) ($options['json_flags'] ?? JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $encoded = json_encode($data, $flags);
+        if ($encoded === false) {
+            throw new JsonException(json_last_error_msg(), json_last_error());
+        }
+
+        return $encoded;
     }
 
     /**
@@ -395,6 +433,23 @@ class Tree
         $this->flattenTreeList($data, $field, $list);
 
         return $list;
+    }
+
+    /**
+     * 将字符串或枚举统一解析为输出模式，非法模式抛出 ValueError。
+     */
+    private function resolveMode(OutputMode|string $mode): OutputMode
+    {
+        if ($mode instanceof OutputMode) {
+            return $mode;
+        }
+
+        $normalized = strtolower(trim($mode));
+        if (in_array($normalized, ['json-string', 'jsonstring'], true)) {
+            $normalized = OutputMode::JsonString->value;
+        }
+
+        return OutputMode::from($normalized);
     }
 
     /**

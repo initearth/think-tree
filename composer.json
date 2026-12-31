@@ -1,6 +1,6 @@
 {
     "name": "initearth/think-tree",
-    "description": "ThinkPHP 8 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、树形数组与查询。",
+    "description": "ThinkPHP 8 通用的树型结构生成类，支持无限级分类、树形下拉框、UL 菜单、树形数组、查询与 HTML/JSON/JSON 字符串输出。",
     "type": "library",
     "keywords": [
         "thinkphp",
