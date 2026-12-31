@@ -264,10 +264,14 @@ test('getTreeSpecial and array helpers', static function (): void {
     contains('<a>一级栏目一</a>', $html);
     contains('<s>一级栏目二</s>', $html);
 
-    $arr = $tree->getTreeArray(0);
+    $arr = $tree->getTreeArray(0, [3], [4]);
     same(2, count($arr));
     same(2, count($arr[0]['childlist']));
     same('&nbsp;├', $arr[0]['childlist'][0]['spacer']);
+    same(true, $arr[0]['childlist'][0]['selected']);
+    same(false, $arr[0]['childlist'][0]['disabled']);
+    same(false, $arr[0]['childlist'][1]['selected']);
+    same(true, $arr[0]['childlist'][1]['disabled']);
 
     $list = $tree->getTreeList($arr);
     same(7, count($list));
@@ -285,19 +289,22 @@ test('getTreeSpecial and array helpers', static function (): void {
 test('render supports html, json data and json string', static function (): void {
     $tree = makeTree();
 
-    $html = $tree->render(InitEarth\ThinkTree\OutputMode::Html, 0, ['selectedids' => [3]]);
+    $html = $tree->render(InitEarth\ThinkTree\OutputMode::Html, 0, [3], [4]);
     same(true, is_string($html));
     contains('<option value=3 selected >&nbsp;├二级栏目一</option>', $html);
+    contains('<option value=4  disabled>&nbsp;└二级栏目二</option>', $html);
 
-    $data = $tree->render('json');
-    same($tree->getTreeArray(0), $data);
+    $data = $tree->render('json', 0, [3], [4]);
+    same($tree->getTreeArray(0, [3], [4]), $data);
+    same(true, $data[0]['childlist'][0]['selected']);
+    same(true, $data[0]['childlist'][1]['disabled']);
 
-    $json = $tree->render('json_string');
+    $json = $tree->render('json_string', 0, [3], [4]);
     same(true, is_string($json));
     same($data, json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-    contains('一级栏目一', $json);
+    contains('"selected":true', $json);
 
-    $custom = $tree->render(InitEarth\ThinkTree\OutputMode::JsonString, 0, ['json_flags' => JSON_THROW_ON_ERROR]);
+    $custom = $tree->render(InitEarth\ThinkTree\OutputMode::JsonString, 0, [3], [4], ['json_flags' => JSON_THROW_ON_ERROR]);
     same(true, is_string($custom));
     same($data, json_decode($custom, true, 512, JSON_THROW_ON_ERROR));
 
@@ -327,16 +334,20 @@ test('unified response via think-response', static function (): void {
         $res = $tree->toResponse();
         same(true, $res instanceof InitEarth\ThinkTree\Response\TreeResponse);
 
-        $treeRes = $res->tree(0, '栏目树', 200, ['X-Test' => '1'], ['pretty' => true]);
+        $treeRes = $res->tree(0, [3], [4], '栏目树', 200, ['X-Test' => '1'], ['pretty' => true]);
         same(2, count($treeRes->payload));
+        same(true, $treeRes->payload[0]['childlist'][0]['selected']);
+        same(true, $treeRes->payload[0]['childlist'][1]['disabled']);
         same('栏目树', $treeRes->message);
         same(200, $treeRes->code);
         same(['X-Test' => '1'], $treeRes->headers);
         same(['pretty' => true], $treeRes->options);
 
-        $listRes = $res->list(0, 'title');
+        $listRes = $res->list(0, 'title', [3], [4]);
         same(7, count($listRes->payload));
         same(' 一级栏目一', $listRes->payload[0]['title']);
+        same(true, $listRes->payload[1]['selected']);
+        same(true, $listRes->payload[4]['disabled']);
 
         $custom = $res->success(['ok' => true], '自定义');
         same(['ok' => true], $custom->payload);

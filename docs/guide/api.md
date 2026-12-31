@@ -21,9 +21,9 @@
 | `getTreeUl(...): string` | 嵌套 `ul` 列表 | `string` |
 | `getTreeMenu(...): string` | 后台菜单 HTML | `string` |
 | `getTreeSpecial(...): string` | 按禁用状态使用不同模板 | `string` |
-| `getTreeArray(int\|string $myid, string $itemprefix = ''): array` | 树形数组 | `array` |
+| `getTreeArray(int\|string $myid, mixed $selectedids = '', mixed $disabledids = '', string $itemprefix = ''): array` | 树形数组（含 `selected`/`disabled`） | `array` |
 | `getTreeList(array $data = [], ?string $field = null): array` | 展开为扁平缩进数组 | `array` |
-| `render(OutputMode\|string $mode = OutputMode::Html, int\|string $myid = 0, array $options = []): array\|string` | 统一输出 HTML / JSON 数据 / JSON 字符串 | `array\|string` |
+| `render(OutputMode\|string $mode = OutputMode::Html, int\|string $myid = 0, mixed $selectedids = '', mixed $disabledids = '', array $options = []): array\|string` | 统一输出 HTML / JSON 数据 / JSON 字符串 | `array\|string` |
 
 ::: tip 当前栏目自动高亮
 所有涉及选中状态的方法会自动读取请求中主键字段（`fields.id`，默认 `id`）对应的数值参数，并合并到 `$selectedids`，无需手动传入当前栏目 ID。仅数值参与匹配。
@@ -58,8 +58,8 @@ public function toResponse(): TreeResponse
 | TreeResponse 方法 | 说明 |
 | --- | --- |
 | `success(mixed $data, string $message = '', BackedEnum\|int $code = 200, array $headers = [], array $options = []): JsonResponse` | 任意数据的统一成功响应 |
-| `tree(int\|string $myid = 0, string $message = '', ...): JsonResponse` | 树形数组（`getTreeArray`） |
-| `list(int\|string $myid = 0, ?string $field = null, string $message = '', ...): JsonResponse` | 扁平缩进列表（`getTreeList`） |
+| `tree(int\|string $myid = 0, mixed $selectedids = '', mixed $disabledids = '', string $message = '', ...): JsonResponse` | 树形数组（`getTreeArray`） |
+| `list(int\|string $myid = 0, ?string $field = null, mixed $selectedids = '', mixed $disabledids = '', string $message = '', ...): JsonResponse` | 扁平缩进列表（`getTreeList`） |
 
 上述方法均将 `message`、`code`、`headers`、`options` 原样透传给 `Initearth\ThinkResponse\Response::success()`，返回 `Initearth\ThinkResponse\http\JsonResponse`。
 
@@ -175,11 +175,16 @@ public function getTreeSpecial(
 ### getTreeArray / getTreeList
 
 ```php
-public function getTreeArray(int|string $myid, string $itemprefix = ''): array
+public function getTreeArray(
+    int|string $myid,
+    mixed $selectedids = '',
+    mixed $disabledids = '',
+    string $itemprefix = ''
+): array
 public function getTreeList(array $data = [], ?string $field = null): array
 ```
 
-`getTreeArray()` 生成树形数组，每个节点附加 `spacer` 缩进前缀和 `childlist` 子级数组。`getTreeList()` 将其展开为二维数组，`$field` 指定的字段会拼接 `spacer` 并附加 `haschild` 标记；留空时使用配置的名称字段。
+`getTreeArray()` 生成树形数组，每个节点附加 `spacer` 缩进前缀、`childlist` 子级数组以及 `selected`/`disabled` 布尔标记（受 `$selectedids`/`$disabledids`、`onlyleaf` 与 `fields.is_last` 影响）。`getTreeList()` 将其展开为二维数组，`$field` 指定的字段会拼接 `spacer` 并附加 `haschild` 标记；留空时使用配置的名称字段。
 
 ## 输出模式
 
@@ -187,6 +192,8 @@ public function getTreeList(array $data = [], ?string $field = null): array
 public function render(
     OutputMode|string $mode = OutputMode::Html,
     int|string $myid = 0,
+    mixed $selectedids = '',
+    mixed $disabledids = '',
     array $options = []
 ): array|string
 ```
@@ -204,18 +211,18 @@ public function render(
 | 键 | 适用模式 | 说明 |
 | --- | --- | --- |
 | `itemtpl` | Html | 子级项模板，默认 `<option value=@id @selected @disabled>@spacer@name</option>` |
-| `selectedids` | Html | 选中 ID，支持数组或逗号分隔字符串 |
-| `disabledids` | Html | 禁用 ID，支持数组或逗号分隔字符串 |
 | `toptpl` | Html | 顶级项模板 |
 | `itemprefix` | 全部 | 缩进前缀 |
 | `json_flags` | JsonString | `json_encode()` 标志，默认 `JSON_UNESCAPED_UNICODE \| JSON_UNESCAPED_SLASHES \| JSON_THROW_ON_ERROR` |
 
+`$selectedids`、`$disabledids` 为独立参数，支持数组或逗号分隔字符串：Html 模式输出 `@selected`/`@disabled`，Json 与 JsonString 模式写入每个节点的 `selected`/`disabled` 布尔标记。
+
 ```php
 use InitEarth\ThinkTree\OutputMode;
 
-echo $tree->render(OutputMode::Html, 0, ['selectedids' => [3]]);
-$data = $tree->render('json');
-$json = $tree->render('json_string');
+echo $tree->render(OutputMode::Html, 0, [3], [4]);
+$data = $tree->render('json', 0, [3], [4]);
+$json = $tree->render('json_string', 0, [3], [4]);
 ```
 
 ## 模板占位符

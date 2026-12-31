@@ -233,7 +233,7 @@ echo $tree->getTreeMenu(0, '<li class="@class">
 ## 树形数组与查询结果
 
 ```php
-$treeData = $tree->getTreeArray(0);        // 带 spacer 与 childlist 的嵌套数组
+$treeData = $tree->getTreeArray(0, [3], [4]); // 带 spacer、childlist 与 selected/disabled 的嵌套数组
 $list     = $tree->getTreeList($treeData); // 展开为带缩进的二维数组
 
 $parents     = $tree->getParents(3);        // 从根到父级的路径
@@ -253,13 +253,13 @@ $childrenIds = $tree->getChildrenIds(1);    // 获取某节点的全部子孙 ID
 use InitEarth\ThinkTree\OutputMode;
 
 // HTML 字符串（树形下拉）
-echo $tree->render(OutputMode::Html, 0, ['selectedids' => [3]]);
+echo $tree->render(OutputMode::Html, 0, [3], [4]);
 
-// JSON 数据（PHP 数组，可直接交给前端或 unified response）
-$data = $tree->render('json');
+// JSON 数据（PHP 数组，节点含 selected/disabled 标记）
+$data = $tree->render('json', 0, [3], [4]);
 
 // JSON 字符串
-$json = $tree->render('json_string');
+$json = $tree->render('json_string', 0, [3], [4]);
 header('Content-Type: application/json; charset=utf-8');
 echo $json;
 ```
@@ -275,14 +275,14 @@ public function index()
 {
     $tree = Tree::instance()->init($data);
 
-    return $tree->toResponse()->tree(0, '栏目树');
+    return $tree->toResponse()->tree(0, [3], [4], '栏目树');
 }
 
 public function options()
 {
     $tree = Tree::instance()->init($data);
 
-    return $tree->toResponse()->list(0, 'title');
+    return $tree->toResponse()->list(0, 'title', [3], [4]);
 }
 ```
 

@@ -42,35 +42,49 @@ final readonly class TreeResponse
     /**
      * 返回树形数组响应。
      *
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @param array<string, mixed>            $headers
+     * @param array<string, mixed>            $options
      */
     public function tree(
         int|string $myid = 0,
-        string $message = '',
-        BackedEnum|int $code = 200,
-        array $headers = [],
-        array $options = []
-    ): JsonResponse {
-        return $this->success($this->tree->getTreeArray($myid), $message, $code, $headers, $options);
-    }
-
-    /**
-     * 返回带层级缩进的二维数组响应。
-     *
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
-    public function list(
-        int|string $myid = 0,
-        ?string $field = null,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
         string $message = '',
         BackedEnum|int $code = 200,
         array $headers = [],
         array $options = []
     ): JsonResponse {
         return $this->success(
-            $this->tree->getTreeList($this->tree->getTreeArray($myid), $field),
+            $this->tree->getTreeArray($myid, $selectedids, $disabledids),
+            $message,
+            $code,
+            $headers,
+            $options
+        );
+    }
+
+    /**
+     * 返回带层级缩进的二维数组响应。
+     *
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @param array<string, mixed>            $headers
+     * @param array<string, mixed>            $options
+     */
+    public function list(
+        int|string $myid = 0,
+        ?string $field = null,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        return $this->success(
+            $this->tree->getTreeList($this->tree->getTreeArray($myid, $selectedids, $disabledids), $field),
             $message,
             $code,
             $headers,

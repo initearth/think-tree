@@ -94,12 +94,16 @@ class Tree
     /**
      * 按指定模式输出树形结构：HTML、JSON 数据（数组）或 JSON 字符串。
      *
-     * @param array<string, mixed> $options HTML 选项：itemtpl、selectedids、disabledids、itemprefix、toptpl；
-     *                                      JSON 选项：itemprefix、json_flags
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
+     * @param array<string, mixed>            $options HTML 选项：itemtpl、itemprefix、toptpl；
+     *                                                 JSON 选项：itemprefix、json_flags
      */
     public function render(
         OutputMode|string $mode = OutputMode::Html,
         int|string $myid = 0,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
         array $options = []
     ): array|string {
         $mode = $mode instanceof OutputMode ? $mode : OutputMode::from(strtolower(trim($mode)));
@@ -107,14 +111,14 @@ class Tree
             return $this->getTree(
                 $myid,
                 (string) ($options['itemtpl'] ?? '<option value=@id @selected @disabled>@spacer@name</option>'),
-                $options['selectedids'] ?? '',
-                $options['disabledids'] ?? '',
+                $selectedids,
+                $disabledids,
                 (string) ($options['itemprefix'] ?? ''),
                 (string) ($options['toptpl'] ?? '')
             );
         }
 
-        $data = $this->getTreeArray($myid, (string) ($options['itemprefix'] ?? ''));
+        $data = $this->getTreeArray($myid, $selectedids, $disabledids, (string) ($options['itemprefix'] ?? ''));
         if ($mode === OutputMode::Json) {
             return $data;
         }
@@ -510,12 +514,24 @@ class Tree
     }
 
     /**
-     * 生成树形数组，每个节点附加 spacer 缩进前缀和 childlist 子级数组。
+     * 生成树形数组，每个节点附加 spacer 缩进前缀、childlist 子级数组及 selected/disabled 标记。
      *
+     * @param array<int|string, mixed>|string $selectedids
+     * @param array<int|string, mixed>|string $disabledids
      * @return list<array<string, mixed>>
      */
-    public function getTreeArray(int|string $myid, string $itemprefix = ''): array
-    {
+    public function getTreeArray(
+        int|string $myid,
+        mixed $selectedids = '',
+        mixed $disabledids = '',
+        string $itemprefix = ''
+    ): array {
+        $selectedSet = $this->selection($selectedids);
+        $disabledSet = Ids::normalize($disabledids);
+        $onlyleaf    = $this->config->onlyleaf;
+        $leafField   = $this->config->leafField;
+        $idField     = $this->config->idname;
+
         return $this->walk(
             $myid,
             $itemprefix,
@@ -526,7 +542,15 @@ class Tree
                 bool $isLastInRow,
                 bool $hasChildren,
                 array $children
-            ): array {
+            ) use ($selectedSet, $disabledSet, $onlyleaf, $leafField, $idField): array {
+                $id     = $item[$idField];
+                $isLast = !$hasChildren;
+                if ($leafField !== '' && array_key_exists($leafField, $item)) {
+                    $isLast = !empty($item[$leafField]);
+                }
+
+                $item['selected']  = Ids::contains($id, $selectedSet);
+                $item['disabled']  = Ids::contains($id, $disabledSet) || ($onlyleaf && !$isLast);
                 $item['spacer']    = $spacer;
                 $item['childlist'] = $children;
 
