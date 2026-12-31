@@ -74,14 +74,14 @@ test('TreeConfig defaults and overrides', static function (): void {
     same('is_last', $defaults->leafField);
     same(['│', '├', '└'], $defaults->icon);
 
-    $custom = $defaults->with(['idname' => 'cid', 'onlyleaf' => true, 'leaf_field' => '']);
+    $custom = $defaults->with(['fields' => ['id' => 'cid', 'is_last' => ''], 'onlyleaf' => true]);
     same('cid', $custom->idname);
     same(true, $custom->onlyleaf);
     same('', $custom->leafField);
     same('id', $defaults->idname, 'original config stays immutable');
 });
 
-test('fields mapping and legacy key compatibility', static function (): void {
+test('fields mapping and init config overrides', static function (): void {
     $config = TreeConfig::fromArray([
         'default' => [
             'fields' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'is_last' => 'leaf'],
@@ -92,35 +92,26 @@ test('fields mapping and legacy key compatibility', static function (): void {
     same('name', $config->title);
     same('leaf', $config->leafField);
 
-    $legacy = TreeConfig::fromArray([
-        'default' => [
-            'idname' => 'cid',
-            'pidname' => 'parent_id',
-            'title' => 'name',
-            'leaf_field' => 'leaf',
-        ],
-    ]);
-    same('cid', $legacy->idname);
-    same('parent_id', $legacy->pidname);
-    same('name', $legacy->title);
-    same('leaf', $legacy->leafField);
-
-    $merged = $config->with(['fields' => ['id' => 'key'], 'leaf_field' => '']);
+    $merged = $config->with(['fields' => ['id' => 'key', 'is_last' => '']]);
     same('key', $merged->idname);
     same('parent_id', $merged->pidname);
-    same('', $merged->leafField, 'legacy key overrides fields mapping');
+    same('', $merged->leafField);
     same('cid', $config->idname, 'original config stays immutable');
 
     Request::reset();
     Config::reset();
-    $tree = (new Tree(['fields' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'is_last' => 'leaf']]))
-        ->init([
-            ['cid' => 1, 'parent_id' => 0, 'name' => 'Root', 'leaf' => 0],
-            ['cid' => 2, 'parent_id' => 1, 'name' => 'Child', 'leaf' => 1],
-        ]);
+    $tree = (new Tree($config))->init([
+        ['cid' => 1, 'parent_id' => 0, 'name' => 'Root', 'leaf' => 0],
+        ['cid' => 2, 'parent_id' => 1, 'name' => 'Child', 'leaf' => 1],
+    ]);
     same([2], array_keys($tree->getChild(1)));
     same('Root', $tree->getParents(2)[0]['name']);
     contains('<option value=2  >&nbsp;└Child</option>', $tree->getTree(0, '<option value=@cid @selected @disabled>@spacer@name</option>'));
+
+    $tree->init(sampleData(), ['fields' => ['id' => 'id', 'pid' => 'pid', 'title' => 'title', 'is_last' => '']]);
+    same('id', $tree->getConfig()->idname);
+    same('', $tree->getConfig()->leafField);
+    same([3, 4], array_keys($tree->getChild(1)));
 });
 
 test('Service merges app config and registers TreeConfig', static function (): void {
@@ -177,7 +168,7 @@ test('indexed queries', static function (): void {
 test('custom field names and string/int ID normalization', static function (): void {
     Request::reset();
     Config::reset();
-    $tree = (new Tree(['idname' => 'cid', 'pidname' => 'parent_id', 'title' => 'name']))->init([
+    $tree = (new Tree(['fields' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name']]))->init([
         ['cid' => '10', 'parent_id' => '0', 'name' => 'Root'],
         ['cid' => '20', 'parent_id' => '10', 'name' => 'Child'],
     ]);
@@ -199,6 +190,13 @@ test('cycle protection', static function (): void {
     same([], $tree->getChild(3));
     same([1, 2], $tree->getChildrenIds(1, true));
     same([2], $tree->getParentsIds(1), 'stops when cycle returns to visited ancestor');
+    $cyclic = $tree->getTreeArray(1);
+    same(1, count($cyclic), 'renderers terminate on cycles');
+    same(1, count($cyclic[0]['childlist']));
+    same(2, substr_count($tree->getTree(1), '<option'));
+    same(2, substr_count($tree->getTreeUl(1, '<li>@name@childlist</li>'), '<li'));
+    same(2, substr_count($tree->getTreeMenu(1, '<li>@name@childlist</li>'), '<li'));
+    same(2, substr_count($tree->getTreeSpecial(1, '<a>@name</a>', '<s>@name</s>'), '<a>') + substr_count($tree->getTreeSpecial(1, '<a>@name</a>', '<s>@name</s>'), '<s>'));
 });
 
 test('getTree render, spacer, selection, onlyleaf', static function (): void {
@@ -215,13 +213,13 @@ test('getTree render, spacer, selection, onlyleaf', static function (): void {
     contains('<option>【顶级】二级栏目一</option>', $topTpl, 'parent node uses toptpl');
     contains('<option>二级栏目三</option>', $topTpl, 'leaf child uses itemtpl');
 
-    $onlyLeaf = makeTree(['onlyleaf' => true]);
+    $onlyLeaf = makeTree(['onlyleaf' => true, 'fields' => ['is_last' => '']]);
     $html = $onlyLeaf->getTree(0);
     contains('<option value=1  disabled>', $html);
-    contains('<option value=3  disabled>', $html, 'node with children disabled when no leaf_field');
+    contains('<option value=3  disabled>', $html, 'node with children disabled when is_last is empty');
     contains('<option value=6  >', $html);
 
-    $byField = makeTree(['onlyleaf' => true, 'leaf_field' => 'is_last']);
+    $byField = makeTree(['onlyleaf' => true, 'fields' => ['is_last' => 'is_last']]);
     contains('<option value=1  disabled>', $byField->getTree(0));
     notContains('<option value=3  disabled>', $byField->getTree(0));
 });

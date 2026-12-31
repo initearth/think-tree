@@ -108,11 +108,9 @@ return [
 | `nbsp` | string | `&nbsp;` | 树形缩进空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 竖线、分支、末枝修饰符，可替换为图片标签 |
 
-旧版 `idname`、`pidname`、`title`、`leaf_field` 键名仍兼容，显式设置时优先于 `fields` 对应项。
-
 ### 运行时覆盖
 
-实例化参数优先级高于配置文件；`init()` 可按顺序覆盖字段配置：
+实例化参数优先级高于配置文件；`init()` 可在设置数据时一并覆盖配置：
 
 ```php
 $tree = new Tree([
@@ -125,16 +123,7 @@ $tree = new Tree([
     'onlyleaf' => true,
 ]);
 
-$tree->init(
-    $data,
-    'cid',        // idname
-    'parent_id',  // pidname
-    'name',       // title
-    'is_last',    // leaf_field
-    true,         // onlyleaf
-    '&nbsp;',     // nbsp
-    ['│', '├', '└'] // icon
-);
+$tree->init($data, ['fields' => ['is_last' => ''], 'nbsp' => '&nbsp;&nbsp;']);
 ```
 
 也可通过容器注入配置对象或 Tree 实例：
@@ -154,7 +143,7 @@ $tree   = app(Tree::class);
 | 方法 | 说明 | 返回 |
 | --- | --- | --- |
 | `instance(TreeConfig\|array $config = []): static` | 获取单例 | `Tree` |
-| `init(array $arr = [], ...): static` | 设置数据并重建索引 | `Tree` |
+| `init(array $arr = [], TreeConfig\|array $config = []): static` | 设置数据、重建索引并可覆盖配置 | `Tree` |
 | `getConfig(): TreeConfig` | 获取不可变配置 | `TreeConfig` |
 | `getChild(int\|string $myid): array` | 直属子级，键为子级 ID | `array` |
 | `getChildren(int\|string $myid, bool $withself = false): array` | 所有子孙节点（深度优先） | `array` |
@@ -180,7 +169,7 @@ $tree   = app(Tree::class);
 
 ### 输出模式
 
-`InitEarth\ThinkTree\OutputMode` 提供三种模式，可直接传枚举或字符串（`'html'`、`'json'`、`'json_string'`，亦接受 `'json-string'`）：
+`InitEarth\ThinkTree\OutputMode` 提供三种模式，可直接传枚举或字符串（`'html'`、`'json'`、`'json_string'`）：
 
 | 模式 | 返回 | 说明 |
 | --- | --- | --- |
@@ -215,7 +204,7 @@ return $res->success(['total' => count($data)]);  // 任意数据
 
 ## 选中与高亮规则
 
-所有涉及选中状态的方法会自动读取请求中 `idname` 对应的数值参数（默认 `id`），并合并到 `$selectedids`；仅数值参与匹配，支持路由参数与查询参数。
+所有涉及选中状态的方法会自动读取请求中主键字段（`fields.id`，默认 `id`）对应的数值参数，并合并到 `$selectedids`；仅数值参与匹配，支持路由参数与查询参数。
 
 - `onlyleaf = true`：`getTree()` 中非最终栏目输出 `disabled`；默认按是否存在子级判断，配置 `fields.is_last` 后优先读该字段
 

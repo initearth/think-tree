@@ -9,7 +9,7 @@
 | `instance(TreeConfig\|array $config = []): static` | 获取单例 | `static` |
 | `getConfig(): TreeConfig` | 获取不可变配置对象 | `TreeConfig` |
 | `toResponse(): TreeResponse` | 获取统一响应封装 | `TreeResponse` |
-| `init(array $arr = [], ...): Tree` | 设置数据并重建索引 | `Tree` |
+| `init(array $arr = [], TreeConfig\|array $config = []): static` | 设置数据、重建索引并可覆盖配置 | `Tree` |
 | `getChild(int\|string $myid): array` | 直属子级，键为子级 ID | `array` |
 | `getChildren(int\|string $myid, bool $withself = false): array` | 所有子孙节点 | `array` |
 | `getChildrenIds(int\|string $myid, bool $withself = false): array` | 所有子孙 ID | `array` |
@@ -26,7 +26,7 @@
 | `render(OutputMode\|string $mode = OutputMode::Html, int\|string $myid = 0, array $options = []): array\|string` | 统一输出 HTML / JSON 数据 / JSON 字符串 | `array\|string` |
 
 ::: tip 当前栏目自动高亮
-所有涉及选中状态的方法会自动读取请求中 `idname` 对应的数值参数（默认 `id`，支持路由参数与查询参数），并合并到 `$selectedids`，无需手动传入当前栏目 ID。仅数值参与匹配。
+所有涉及选中状态的方法会自动读取请求中主键字段（`fields.id`，默认 `id`）对应的数值参数，并合并到 `$selectedids`，无需手动传入当前栏目 ID。仅数值参与匹配。
 
 ```php
 // 当前 URL 为 /admin/category?id=3 时，id=3 自动高亮
@@ -45,7 +45,7 @@ public function getConfig(): TreeConfig
 
 `instance()` 返回单例，仅首次调用传入的 `$config` 生效。`getConfig()` 返回当前生效的不可变 `TreeConfig`；在容器中也可直接注入 `TreeConfig::class` 或 `Tree::class`。
 
-构造参数支持 `fields` 字段映射（`id`、`pid`、`title`、`is_last`），也兼容旧版 `idname`、`pidname`、`title`、`leaf_field` 键名；映射结果分别对应 `TreeConfig` 的 `idname`、`pidname`、`title`、`leafField` 属性。
+构造参数支持 `fields` 字段映射（`id`、`pid`、`title`、`is_last`），映射结果分别对应 `TreeConfig` 的 `idname`、`pidname`、`title`、`leafField` 属性。
 
 ### toResponse
 
@@ -66,30 +66,15 @@ public function toResponse(): TreeResponse
 ### init
 
 ```php
-public function init(
-    array $arr = [],
-    ?string $idname = null,
-    ?string $pidname = null,
-    ?string $title = null,
-    ?string $leaf_field = null,
-    ?bool $onlyleaf = null,
-    ?string $nbsp = null,
-    ?array $icon = null
-): Tree
+public function init(array $arr = [], TreeConfig|array $config = []): static
 ```
 
-设置二维数组数据，重建按父级索引，并可按顺序覆盖字段配置；返回自身以支持链式调用。
+设置二维数组数据，重建按父级索引，并可同时覆盖配置；返回自身以支持链式调用。
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | `$arr` | array | 包含主键、父级字段与业务字段的二维数组 |
-| `$idname` | string\|null | 主键字段名，默认取配置 |
-| `$pidname` | string\|null | 父级字段名，默认取配置 |
-| `$title` | string\|null | 名称字段名，默认取配置 |
-| `$leaf_field` | string\|null | 最终栏目判断字段，默认取配置 |
-| `$onlyleaf` | bool\|null | 是否只允许选择最终栏目，默认取配置 |
-| `$nbsp` | string\|null | 缩进空格占位符，默认取配置 |
-| `$icon` | array\|null | 竖线、分支、末枝修饰符，默认取配置 |
+| `$config` | TreeConfig\|array | 传入 `TreeConfig` 替换配置，或传入覆盖数组（支持 `fields`、`onlyleaf`、`nbsp`、`icon`） |
 
 ## 查询方法
 
@@ -101,7 +86,7 @@ public function init(
 | `getParent(int\|string $myid): array` | 直属父级；顶级节点返回空数组 |
 | `getParents(int\|string $myid, bool $withself = false): array` | 从根节点到直属父级的路径 |
 | `getParentsIds(int\|string $myid, bool $withself = false): array` | 父级路径的 ID 集合 |
-| `getCurrentId(): ?int` | 从当前请求读取 `idname` 对应参数的数值，非数值返回 `null` |
+| `getCurrentId(): ?int` | 从当前请求读取主键字段（`fields.id`）对应参数的数值，非数值返回 `null` |
 
 所有遍历均带循环引用保护，遇到环路会跳过重复节点。
 
@@ -157,8 +142,7 @@ public function getTreeMenu(
     mixed $selectedids = '',
     mixed $disabledids = '',
     string $wraptag = 'ul',
-    string $wrapattr = '',
-    int $deeplevel = 0
+    string $wrapattr = ''
 ): string
 ```
 
@@ -207,7 +191,7 @@ public function render(
 ): array|string
 ```
 
-统一输出入口，支持 `InitEarth\ThinkTree\OutputMode` 枚举或字符串（`'html'`、`'json'`、`'json_string'`，亦接受 `'json-string'`）；非法模式抛出 `ValueError`。
+统一输出入口，支持 `InitEarth\ThinkTree\OutputMode` 枚举或字符串（`'html'`、`'json'`、`'json_string'`）；非法模式抛出 `ValueError`。
 
 | 模式 | 返回 | 说明 |
 | --- | --- | --- |
@@ -240,8 +224,8 @@ $json = $tree->render('json_string');
 
 | 占位符 | 可用方法 | 说明 |
 | --- | --- | --- |
-| `@id` | 全部渲染方法 | 节点 ID（字段名取决于 `idname`） |
-| `@pid` | 全部渲染方法 | 父级 ID（字段名取决于 `pidname`） |
+| `@id` | 全部渲染方法 | 节点 ID（字段名取决于 `fields.id`） |
+| `@pid` | 全部渲染方法 | 父级 ID（字段名取决于 `fields.pid`） |
 | `@name` | 全部渲染方法 | 名称字段别名 |
 | `@selected` | getTree / getTreeUl / getTreeMenu | 选中状态标记或 class |
 | `@disabled` | getTree / getTreeUl / getTreeMenu | 禁用状态标记或 class |

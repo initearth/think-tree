@@ -52,7 +52,7 @@ return [
 | `nbsp` | string | `&nbsp;` | 树形缩进空格占位符 |
 | `icon` | array | `['│', '├', '└']` | 竖线、分支、末枝修饰符，可替换为图片标签 |
 
-旧版 `idname`、`pidname`、`title`、`leaf_field` 键名仍兼容，显式设置时优先于 `fields` 映射；修改字段名后模板占位符需对应改为 `@新字段名`。
+修改字段名后模板占位符需对应改为 `@新字段名`；`TreeConfig` 通过 `idname`、`pidname`、`title`、`leafField` 属性暴露映射结果。
 
 ## 不可变配置对象
 
@@ -71,7 +71,7 @@ $tree->getConfig()->idname;
 
 ## 运行时覆盖
 
-构造参数优先级高于配置文件；`init()` 可按固定顺序覆盖字段配置：
+构造参数优先级高于配置文件；`init()` 可在设置数据时一并覆盖配置：
 
 ```php
 use InitEarth\ThinkTree\Tree;
@@ -82,16 +82,7 @@ $tree = new Tree([
     'nbsp'     => '&nbsp;&nbsp;',
 ]);
 
-$tree->init(
-    $data,
-    'cid',          // idname
-    'parent_id',    // pidname
-    'name',         // title
-    'is_last',      // leaf_field
-    true,           // onlyleaf
-    '&nbsp;',       // nbsp
-    ['│', '├', '└'] // icon
-);
+$tree->init($data, ['fields' => ['is_last' => ''], 'nbsp' => '&nbsp;']);
 ```
 
 也可直接通过容器解析 `Tree`：`app(Tree::class)` 会自动注入 `TreeConfig`。使用 `Tree::instance($config)` 时，仅首次调用传入的配置生效。

@@ -28,9 +28,6 @@ class Tree
 
     private TreeConfig $config;
 
-    /** @var array<int|string, array<string, mixed>> 原始二维数据 */
-    private array $arr = [];
-
     /** @var array<int|string, array<string, mixed>> 节点键 => 节点数据 */
     private array $nodes = [];
 
@@ -39,6 +36,8 @@ class Tree
 
     /** @var array<int|string, int|string> 子级键 => 父级键 */
     private array $parentIndex = [];
+
+    private const array MENU_DEFERRED = ['@url', '@caret', '@class'];
 
     /**
      * @param TreeConfig|array<string, mixed> $config
@@ -103,7 +102,7 @@ class Tree
         int|string $myid = 0,
         array $options = []
     ): array|string {
-        $mode = $this->resolveMode($mode);
+        $mode = $mode instanceof OutputMode ? $mode : OutputMode::from(strtolower(trim($mode)));
         if ($mode === OutputMode::Html) {
             return $this->getTree(
                 $myid,
@@ -130,37 +129,18 @@ class Tree
     }
 
     /**
-     * 初始化树型数据并重建索引，可同时覆盖字段配置。
+     * 初始化树型数据并重建索引，可同时替换或覆盖配置。
      *
      * @param array<int|string, array<string, mixed>> $arr
-     * @param list<string>|null                       $icon
+     * @param TreeConfig|array<string, mixed>         $config
      */
-    public function init(
-        array $arr = [],
-        ?string $idname = null,
-        ?string $pidname = null,
-        ?string $title = null,
-        ?string $leaf_field = null,
-        ?bool $onlyleaf = null,
-        ?string $nbsp = null,
-        ?array $icon = null
-    ): static {
-        $overrides = array_filter([
-            'idname'     => $idname,
-            'pidname'    => $pidname,
-            'title'      => $title,
-            'leaf_field' => $leaf_field,
-            'onlyleaf'   => $onlyleaf,
-            'nbsp'       => $nbsp,
-            'icon'       => $icon,
-        ], static fn (mixed $value): bool => $value !== null);
-
-        if ($overrides !== []) {
-            $this->config = $this->config->with($overrides);
+    public function init(array $arr = [], TreeConfig|array $config = []): static
+    {
+        if ($config !== []) {
+            $this->config = $config instanceof TreeConfig ? $config : $this->config->with($config);
         }
 
-        $this->arr = $arr;
-        $this->rebuildIndex();
+        $this->rebuildIndex($arr);
 
         return $this;
     }
@@ -275,11 +255,11 @@ class Tree
             }
 
             $visited[$parentKey] = true;
-            array_unshift($parents, $this->nodes[$parentKey]);
-            $key = $parentKey;
+            $parents[]           = $this->nodes[$parentKey];
+            $key                 = $parentKey;
         }
 
-        return $parents;
+        return array_reverse($parents);
     }
 
     /**
@@ -299,7 +279,7 @@ class Tree
     }
 
     /**
-     * 从当前请求 URL 中读取栏目 ID（字段名取自 idname 配置），非数值返回 null。
+     * 从当前请求 URL 中读取栏目 ID（字段名取自 fields.id 配置），非数值返回 null。
      */
     public function getCurrentId(): ?int
     {
@@ -326,14 +306,45 @@ class Tree
         string $itemprefix = '',
         string $toptpl = ''
     ): string {
-        return $this->renderTree(
+        $selectedSet = $this->selection($selectedids);
+        $disabledSet = Ids::normalize($disabledids);
+        $onlyleaf    = $this->config->onlyleaf;
+        $leafField   = $this->config->leafField;
+        $idField     = $this->config->idname;
+        $pidField    = $this->config->pidname;
+        $titleField  = $this->config->title;
+
+        return implode('', $this->walk(
             $myid,
-            $itemtpl,
-            $this->selection($selectedids),
-            Ids::normalize($disabledids),
             $itemprefix,
-            $toptpl
-        );
+            static function (
+                array $item,
+                int|string $key,
+                string $spacer,
+                bool $isLastInRow,
+                bool $hasChildren,
+                array $children
+            ) use ($selectedSet, $disabledSet, $onlyleaf, $leafField, $idField, $pidField, $titleField, $itemtpl, $toptpl): string {
+                $id     = $item[$idField];
+                $isLast = !$hasChildren;
+                if ($leafField !== '' && array_key_exists($leafField, $item)) {
+                    $isLast = !empty($item[$leafField]);
+                }
+
+                $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
+                $disabled = Ids::contains($id, $disabledSet) || ($onlyleaf && !$isLast) ? 'disabled' : '';
+
+                $placeholders = Template::placeholders(
+                    array_merge($item, ['selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer]),
+                    $titleField
+                );
+
+                $isTopOrParent = ($item[$pidField] ?? 0) == 0 || $hasChildren;
+                $tpl           = $isTopOrParent && $toptpl !== '' ? $toptpl : $itemtpl;
+
+                return strtr($tpl, $placeholders) . implode('', $children);
+            }
+        ));
     }
 
     /**
@@ -350,14 +361,38 @@ class Tree
         string $wraptag = 'ul',
         string $wrapattr = ''
     ): string {
-        return $this->renderTreeUl(
+        $selectedSet = $this->selection($selectedids);
+        $disabledSet = Ids::normalize($disabledids);
+        $idField     = $this->config->idname;
+        $titleField  = $this->config->title;
+        $attrs       = $wrapattr !== '' ? ' ' . $wrapattr : '';
+
+        return implode('', $this->walk(
             $myid,
-            $itemtpl,
-            $this->selection($selectedids),
-            Ids::normalize($disabledids),
-            $wraptag,
-            $wrapattr
-        );
+            '',
+            static function (
+                array $item,
+                int|string $key,
+                string $spacer,
+                bool $isLastInRow,
+                bool $hasChildren,
+                array $children
+            ) use ($selectedSet, $disabledSet, $idField, $titleField, $itemtpl, $wraptag, $attrs): string {
+                $id = $item[$idField];
+                $placeholders = Template::placeholders(
+                    array_merge($item, [
+                        'selected' => Ids::contains($id, $selectedSet) ? 'selected' : '',
+                        'disabled' => Ids::contains($id, $disabledSet) ? 'disabled' : '',
+                    ]),
+                    $titleField
+                );
+                unset($placeholders['@childlist']);
+
+                $childlist = $children === [] ? '' : "<{$wraptag}{$attrs}>" . implode('', $children) . "</{$wraptag}>";
+
+                return strtr(strtr($itemtpl, $placeholders), ['@childlist' => $childlist]);
+            }
+        ));
     }
 
     /**
@@ -372,18 +407,59 @@ class Tree
         mixed $selectedids = '',
         mixed $disabledids = '',
         string $wraptag = 'ul',
-        string $wrapattr = '',
-        int $deeplevel = 0
+        string $wrapattr = ''
     ): string {
-        return $this->renderTreeMenu(
+        $selectedSet = $this->selection($selectedids);
+        $disabledSet = Ids::normalize($disabledids);
+        $idField     = $this->config->idname;
+        $titleField  = $this->config->title;
+        $attrs       = $wrapattr !== '' ? ' ' . $wrapattr : '';
+        $deferred    = array_flip(self::MENU_DEFERRED);
+
+        return implode('', $this->walk(
             $myid,
-            $itemtpl,
-            $this->selection($selectedids),
-            Ids::normalize($disabledids),
-            $wraptag,
-            $wrapattr,
-            $deeplevel
-        );
+            '',
+            static function (
+                array $item,
+                int|string $key,
+                string $spacer,
+                bool $isLastInRow,
+                bool $hasChildren,
+                array $children
+            ) use ($selectedSet, $disabledSet, $idField, $titleField, $itemtpl, $wraptag, $attrs, $deferred): string {
+                $id       = $item[$idField];
+                $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
+                $disabled = Ids::contains($id, $disabledSet) ? 'disabled' : '';
+
+                $placeholders = Template::placeholders(
+                    array_merge($item, ['selected' => $selected, 'disabled' => $disabled]),
+                    $titleField
+                );
+
+                // 与子级相关的占位符延后替换，避免父级模板提前消耗 @url/@caret/@class
+                $itemhtml = strtr($itemtpl, array_diff_key($placeholders, $deferred));
+                $childlist = $children === [] ? '' : "<{$wraptag}{$attrs}>" . implode('', $children) . "</{$wraptag}>";
+
+                $rawUrl   = trim((string) ($item['url'] ?? ''));
+                $hasChild = $children !== [];
+                $url      = Url::resolve($rawUrl, $hasChild || $rawUrl === '');
+                $addtabs  = $url === 'javascript:;' ? '' : (str_contains($url, '?') ? '&' : '?') . 'ref=addtabs';
+                $badge    = (string) ($placeholders['@badge'] ?? '');
+                $caret    = $hasChild && $badge === '' ? '<i class="fa fa-angle-left"></i>' : '';
+                $class    = ($selected !== '' ? ' active' : '')
+                    . ($disabled !== '' ? ' disabled' : '')
+                    . ($hasChild ? ' treeview' : '');
+
+                return strtr($itemhtml, [
+                    '@childlist' => $childlist,
+                    '@url'       => $url,
+                    '@addtabs'   => $addtabs,
+                    '@caret'     => $caret,
+                    '@badge'     => $badge,
+                    '@class'     => $class,
+                ]);
+            }
+        ));
     }
 
     /**
@@ -400,14 +476,37 @@ class Tree
         mixed $disabledids = '',
         string $itemprefix = ''
     ): string {
-        return $this->renderTreeSpecial(
+        $selectedSet = $this->selection($selectedids);
+        $disabledSet = Ids::normalize($disabledids);
+        $idField     = $this->config->idname;
+        $titleField  = $this->config->title;
+
+        return implode('', $this->walk(
             $myid,
-            $itemtpl1,
-            $itemtpl2,
-            $this->selection($selectedids),
-            Ids::normalize($disabledids),
-            $itemprefix
-        );
+            $itemprefix,
+            static function (
+                array $item,
+                int|string $key,
+                string $spacer,
+                bool $isLastInRow,
+                bool $hasChildren,
+                array $children
+            ) use ($selectedSet, $disabledSet, $idField, $titleField, $itemtpl1, $itemtpl2): string {
+                $id = $item[$idField];
+                $placeholders = Template::placeholders(
+                    array_merge($item, [
+                        'selected' => Ids::contains($id, $selectedSet) ? 'selected' : '',
+                        'disabled' => Ids::contains($id, $disabledSet) ? 'disabled' : '',
+                        'spacer'   => $spacer,
+                    ]),
+                    $titleField
+                );
+
+                $tpl = $placeholders['@disabled'] === '' ? $itemtpl1 : $itemtpl2;
+
+                return strtr($tpl, $placeholders) . implode('', $children);
+            }
+        ));
     }
 
     /**
@@ -417,7 +516,23 @@ class Tree
      */
     public function getTreeArray(int|string $myid, string $itemprefix = ''): array
     {
-        return $this->buildTreeArray($myid, $itemprefix);
+        return $this->walk(
+            $myid,
+            $itemprefix,
+            static function (
+                array $item,
+                int|string $key,
+                string $spacer,
+                bool $isLastInRow,
+                bool $hasChildren,
+                array $children
+            ): array {
+                $item['spacer']    = $spacer;
+                $item['childlist'] = $children;
+
+                return $item;
+            }
+        );
     }
 
     /**
@@ -436,60 +551,42 @@ class Tree
     }
 
     /**
-     * 将字符串或枚举统一解析为输出模式，非法模式抛出 ValueError。
-     */
-    private function resolveMode(OutputMode|string $mode): OutputMode
-    {
-        if ($mode instanceof OutputMode) {
-            return $mode;
-        }
-
-        $normalized = strtolower(trim($mode));
-        if (in_array($normalized, ['json-string', 'jsonstring'], true)) {
-            $normalized = OutputMode::JsonString->value;
-        }
-
-        return OutputMode::from($normalized);
-    }
-
-    /**
      * 从容器或配置中解析基础配置，并叠加构造参数覆盖。
      *
      * @param array<string, mixed> $overrides
      */
     private function resolveConfig(array $overrides): TreeConfig
     {
-        $base = null;
         try {
             $container = Container::getInstance();
             if ($container->bound(TreeConfig::class)) {
                 $candidate = $container->make(TreeConfig::class);
                 if ($candidate instanceof TreeConfig) {
-                    $base = $candidate;
+                    return $candidate->with($overrides);
                 }
             }
         } catch (Throwable) {
             // 未初始化容器时退回默认配置
         }
 
-        if ($base === null) {
-            try {
-                $raw = Config::get(TreeConfig::KEY, []);
-                if (is_array($raw)) {
-                    $base = TreeConfig::fromArray($raw);
-                }
-            } catch (Throwable) {
-                // 未初始化 ThinkPHP 应用时退回默认配置
+        try {
+            $raw = Config::get(TreeConfig::KEY, []);
+            if (is_array($raw)) {
+                return TreeConfig::fromArray($raw)->with($overrides);
             }
+        } catch (Throwable) {
+            // 未初始化 ThinkPHP 应用时退回默认配置
         }
 
-        return ($base ?? new TreeConfig())->with($overrides);
+        return (new TreeConfig())->with($overrides);
     }
 
     /**
      * 根据当前二维数据构建 O(1) 查询索引。
+     *
+     * @param array<int|string, array<string, mixed>> $arr
      */
-    private function rebuildIndex(): void
+    private function rebuildIndex(array $arr): void
     {
         $this->nodes         = [];
         $this->childrenIndex = [];
@@ -498,7 +595,7 @@ class Tree
         $idField  = $this->config->idname;
         $pidField = $this->config->pidname;
 
-        foreach ($this->arr as $item) {
+        foreach ($arr as $item) {
             if (!is_array($item) || !array_key_exists($idField, $item)) {
                 continue;
             }
@@ -508,11 +605,11 @@ class Tree
                 continue;
             }
 
-            $key = Ids::key($id);
-            $pid = $item[$pidField] ?? null;
+            $key       = Ids::key($id);
+            $pid       = $item[$pidField] ?? null;
             $parentKey = ($pid === null || $pid === '') ? '0' : (is_scalar($pid) ? Ids::key($pid) : '0');
 
-            $this->nodes[$key]     = $item;
+            $this->nodes[$key]      = $item;
             $this->parentIndex[$key] = $parentKey;
 
             if ($parentKey !== $key) {
@@ -538,295 +635,42 @@ class Tree
     }
 
     /**
-     * @param array<int|string, true> $selectedSet
-     * @param array<int|string, true> $disabledSet
+     * 深度优先遍历，按输入顺序返回每个节点经 $visitor 处理后的结果。
+     *
+     * @template T
+     * @param callable(array<string, mixed>, int|string, string, bool, bool, list<T>): T $visitor
+     *        ($item, $key, $spacer, $isLastInRow, $hasChildren, $children)
+     * @return list<T>
      */
-    private function renderTree(
-        int|string $myid,
-        string $itemtpl,
-        array $selectedSet,
-        array $disabledSet,
-        string $itemprefix,
-        string $toptpl,
-        array $visited = []
-    ): string {
-        $html   = '';
-        $number = 1;
-        $keys   = $this->childrenIndex[Ids::key($myid)] ?? [];
-        $total  = count($keys);
-        $idField = $this->config->idname;
-        $pidField = $this->config->pidname;
-        $icon   = $this->config->icon;
-        $nbsp   = $this->config->nbsp;
-
-        foreach ($keys as $key) {
-            if (isset($visited[$key])) {
-                continue;
-            }
-            $item = $this->nodes[$key];
-            $id   = $item[$idField];
-            $subChildren = $this->childrenIndex[$key] ?? [];
-            $hasChildren = $subChildren !== [];
-
-            $isLast = !$hasChildren;
-            $leafField = $this->config->leafField;
-            if ($leafField !== '' && array_key_exists($leafField, $item)) {
-                $isLast = !empty($item[$leafField]);
-            }
-
-            $isLastInRow = $number === $total;
-            $j = $isLastInRow ? $icon[2] : $icon[1];
-            $k = $isLastInRow ? ($itemprefix !== '' ? $nbsp : '') : ($itemprefix !== '' ? $icon[0] : '');
-            $spacer = $itemprefix !== '' ? $itemprefix . $j : '';
-
-            $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
-            $disabled = Ids::contains($id, $disabledSet) || ($this->config->onlyleaf && !$isLast) ? 'disabled' : '';
-
-            $placeholders = Template::placeholders(
-                array_merge($item, ['selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer]),
-                $this->config->title
-            );
-
-            $isTopOrParent = ($item[$pidField] ?? 0) == 0 || $hasChildren;
-            $html .= strtr($isTopOrParent && $toptpl !== '' ? $toptpl : $itemtpl, $placeholders);
-            $html .= $this->renderTree(
-                $id,
-                $itemtpl,
-                $selectedSet,
-                $disabledSet,
-                $itemprefix . $k . $nbsp,
-                $toptpl,
-                $visited + [$key => true]
-            );
-            $number++;
-        }
-
-        return $html;
-    }
-
-    /**
-     * @param array<int|string, true> $selectedSet
-     * @param array<int|string, true> $disabledSet
-     */
-    private function renderTreeUl(
-        int|string $myid,
-        string $itemtpl,
-        array $selectedSet,
-        array $disabledSet,
-        string $wraptag,
-        string $wrapattr,
-        array $visited = []
-    ): string {
-        $html    = '';
-        $idField = $this->config->idname;
-
-        foreach ($this->childrenIndex[Ids::key($myid)] ?? [] as $key) {
-            if (isset($visited[$key])) {
-                continue;
-            }
-            $item = $this->nodes[$key];
-            unset($item['child']);
-
-            $id = $item[$idField];
-            $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
-            $disabled = Ids::contains($id, $disabledSet) ? 'disabled' : '';
-
-            $placeholders = Template::placeholders(
-                array_merge($item, ['selected' => $selected, 'disabled' => $disabled]),
-                $this->config->title
-            );
-            $placeholders = array_diff_key($placeholders, ['@childlist' => true]);
-
-            $childHtml = $this->renderTreeUl(
-                $id,
-                $itemtpl,
-                $selectedSet,
-                $disabledSet,
-                $wraptag,
-                $wrapattr,
-                $visited + [$key => true]
-            );
-            $childlist = '';
-            if ($childHtml !== '') {
-                $attrs     = $wrapattr !== '' ? ' ' . $wrapattr : '';
-                $childlist = "<{$wraptag}{$attrs}>{$childHtml}</{$wraptag}>";
-            }
-
-            $html .= strtr(strtr($itemtpl, $placeholders), ['@childlist' => $childlist]);
-        }
-
-        return $html;
-    }
-
-    /**
-     * @param array<int|string, true> $selectedSet
-     * @param array<int|string, true> $disabledSet
-     */
-    private function renderTreeMenu(
-        int|string $myid,
-        string $itemtpl,
-        array $selectedSet,
-        array $disabledSet,
-        string $wraptag,
-        string $wrapattr,
-        int $deeplevel,
-        array $visited = []
-    ): string {
-        $html    = '';
-        $idField = $this->config->idname;
-        $deferred = ['@url', '@caret', '@class'];
-
-        foreach ($this->childrenIndex[Ids::key($myid)] ?? [] as $key) {
-            if (isset($visited[$key])) {
-                continue;
-            }
-            $item = $this->nodes[$key];
-            unset($item['child']);
-
-            $id       = $item[$idField];
-            $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
-            $disabled = Ids::contains($id, $disabledSet) ? 'disabled' : '';
-
-            $placeholders = Template::placeholders(
-                array_merge($item, ['selected' => $selected, 'disabled' => $disabled]),
-                $this->config->title
-            );
-
-            // 与子级相关的占位符延后替换，避免父级模板提前消耗 @url/@caret/@class
-            $itemPlaceholders = array_diff_key($placeholders, array_flip($deferred));
-            $itemhtml         = strtr($itemtpl, $itemPlaceholders);
-
-            $childHtml = $this->renderTreeMenu(
-                $id,
-                $itemtpl,
-                $selectedSet,
-                $disabledSet,
-                $wraptag,
-                $wrapattr,
-                $deeplevel + 1,
-                $visited + [$key => true]
-            );
-            $childlist = '';
-            if ($childHtml !== '') {
-                $attrs     = $wrapattr !== '' ? ' ' . $wrapattr : '';
-                $childlist = "<{$wraptag}{$attrs}>{$childHtml}</{$wraptag}>";
-            }
-
-            $rawUrl   = trim((string) ($item['url'] ?? ''));
-            $hasChild = $childHtml !== '';
-            $url      = Url::resolve($rawUrl, $hasChild || $rawUrl === '');
-            $addtabs  = $url === 'javascript:;' ? '' : (str_contains($url, '?') ? '&' : '?') . 'ref=addtabs';
-            $badge    = (string) ($placeholders['@badge'] ?? '');
-            $caret    = $hasChild && $badge === '' ? '<i class="fa fa-angle-left"></i>' : '';
-            $class    = ($selected !== '' ? ' active' : '')
-                . ($disabled !== '' ? ' disabled' : '')
-                . ($hasChild ? ' treeview' : '');
-
-            $html .= strtr($itemhtml, [
-                '@childlist' => $childlist,
-                '@url'       => $url,
-                '@addtabs'   => $addtabs,
-                '@caret'     => $caret,
-                '@badge'     => $badge,
-                '@class'     => $class,
-            ]);
-        }
-
-        return $html;
-    }
-
-    /**
-     * @param array<int|string, true> $selectedSet
-     * @param array<int|string, true> $disabledSet
-     */
-    private function renderTreeSpecial(
-        int|string $myid,
-        string $itemtpl1,
-        string $itemtpl2,
-        array $selectedSet,
-        array $disabledSet,
-        string $itemprefix,
-        array $visited = []
-    ): string {
-        $html    = '';
-        $number  = 1;
-        $keys    = $this->childrenIndex[Ids::key($myid)] ?? [];
-        $total   = count($keys);
-        $idField = $this->config->idname;
-        $icon    = $this->config->icon;
-        $nbsp    = $this->config->nbsp;
-
-        foreach ($keys as $key) {
-            if (isset($visited[$key])) {
-                continue;
-            }
-            $item = $this->nodes[$key];
-            $id   = $item[$idField];
-
-            $isLastInRow = $number === $total;
-            $j = $isLastInRow ? $icon[2] : $icon[1];
-            $k = $isLastInRow ? ($itemprefix !== '' ? $nbsp : '') : ($itemprefix !== '' ? $icon[0] : '');
-            $spacer = $itemprefix !== '' ? $itemprefix . $j : '';
-
-            $selected = Ids::contains($id, $selectedSet) ? 'selected' : '';
-            $disabled = Ids::contains($id, $disabledSet) ? 'disabled' : '';
-
-            $placeholders = Template::placeholders(
-                array_merge($item, ['selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer]),
-                $this->config->title
-            );
-            $tpl  = $disabled === '' ? $itemtpl1 : $itemtpl2;
-            $html .= strtr($tpl, $placeholders);
-            $html .= $this->renderTreeSpecial(
-                $id,
-                $itemtpl1,
-                $itemtpl2,
-                $selectedSet,
-                $disabledSet,
-                $itemprefix . $k . $nbsp,
-                $visited + [$key => true]
-            );
-            $number++;
-        }
-
-        return $html;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function buildTreeArray(int|string $myid, string $itemprefix, array $visited = []): array
+    private function walk(int|string $myid, string $itemprefix, callable $visitor, array &$visited = []): array
     {
-        $data    = [];
-        $number  = 1;
-        $keys    = $this->childrenIndex[Ids::key($myid)] ?? [];
+        $keys = $this->childrenIndex[Ids::key($myid)] ?? [];
+        if ($keys === []) {
+            return [];
+        }
+
+        $keys    = array_values(array_filter($keys, static fn (int|string $key): bool => !isset($visited[$key])));
         $total   = count($keys);
-        $idField = $this->config->idname;
+        $result  = [];
         $icon    = $this->config->icon;
         $nbsp    = $this->config->nbsp;
 
-        foreach ($keys as $key) {
-            if (isset($visited[$key])) {
-                continue;
-            }
-            $item = $this->nodes[$key];
-            $id   = $item[$idField];
+        foreach ($keys as $index => $key) {
+            $item        = $this->nodes[$key];
+            $hasChildren = ($this->childrenIndex[$key] ?? []) !== [];
+            $isLastInRow = $index === $total - 1;
+            $j           = $isLastInRow ? $icon[2] : $icon[1];
+            $k           = $isLastInRow ? ($itemprefix !== '' ? $nbsp : '') : ($itemprefix !== '' ? $icon[0] : '');
+            $spacer      = $itemprefix !== '' ? $itemprefix . $j : '';
 
-            $isLastInRow = $number === $total;
-            $j = $isLastInRow ? $icon[2] : $icon[1];
-            $k = $isLastInRow ? ($itemprefix !== '' ? $nbsp : '') : ($itemprefix !== '' ? $icon[0] : '');
+            $visited[$key] = true;
+            $children      = $this->walk($key, $itemprefix . $k . $nbsp, $visitor, $visited);
+            unset($visited[$key]);
 
-            $item['spacer']   = $itemprefix !== '' ? $itemprefix . $j : '';
-            $item['childlist'] = $this->buildTreeArray(
-                $id,
-                $itemprefix . $k . $nbsp,
-                $visited + [$key => true]
-            );
-            $data[]           = $item;
-            $number++;
+            $result[] = $visitor($item, $key, $spacer, $isLastInRow, $hasChildren, $children);
         }
 
-        return $data;
+        return $result;
     }
 
     /**
@@ -843,8 +687,7 @@ class Tree
             $childlist = is_array($item['childlist'] ?? null) ? $item['childlist'] : [];
             unset($item['childlist']);
 
-            $spacer       = (string) ($item['spacer'] ?? '');
-            $item[$field] = $spacer . ' ' . (string) ($item[$field] ?? '');
+            $item[$field]     = (string) ($item['spacer'] ?? '') . ' ' . (string) ($item[$field] ?? '');
             $item['haschild'] = $childlist !== [] ? 1 : 0;
 
             if (isset($item[$this->config->idname])) {

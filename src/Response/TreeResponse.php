@@ -17,10 +17,6 @@ use InitEarth\ThinkTree\Tree;
  */
 final readonly class TreeResponse
 {
-    /**
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
     public function __construct(
         private Tree $tree,
         private ThinkResponse $response,
@@ -81,5 +77,4 @@ final readonly class TreeResponse
             $options
         );
     }
-
 }
